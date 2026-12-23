@@ -44,6 +44,7 @@
         </h1>
       </div>
       <div class="flex items-center gap-3">
+        <span id="sync-status-badge" class="hidden md:inline text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg"></span>
         <span id="admin-email-badge" class="hidden sm:inline text-xs text-slate-400"></span>
         <button onclick="syncAll()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Sync</button>
         <button id="logout-btn" class="bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-600/30 px-3 py-1.5 rounded-lg text-xs font-bold transition">Logout</button>
@@ -83,16 +84,14 @@
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl"><div class="text-[11px] text-slate-400">Production WIP</div><div id="st-wip" class="text-2xl font-black text-cyan-400 mt-1">0</div></div>
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl"><div class="text-[11px] text-slate-400">Net Packing Sent</div><div id="st-pack" class="text-2xl font-black text-indigo-400 mt-1">0</div></div>
           </div>
-
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-              <h3 class="font-bold text-rose-400 mb-3"><i class="fa-solid fa-bell mr-1.5"></i>Low Stock BOM Alert</h3>
-              <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Code</th><th>Name</th><th>Good</th><th>Min</th></tr></thead><tbody id="dash-low-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-              <h3 class="font-bold text-emerald-400 mb-3"><i class="fa-solid fa-layer-group mr-1.5"></i>Active Batches Summary</h3>
-              <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model - Color</th><th>Batch</th><th>WIP</th><th>Bad SFG</th><th>Good SFG</th></tr></thead><tbody id="dash-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
-            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"><h3 class="font-bold text-blue-400"><i class="fa-solid fa-chart-bar mr-1.5"></i>Model-wise Production & SFG Graph</h3><div id="dash-model-bars" class="space-y-3"></div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-amber-400 mb-3"><i class="fa-solid fa-bug mr-1.5"></i>Recent Bad SFG Alerts (With Note)</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model/Batch</th><th>From</th><th>Qty</th><th>Note</th></tr></thead><tbody id="dash-badsfg-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-rose-400 mb-3"><i class="fa-solid fa-bell mr-1.5"></i>Low Stock BOM Alert (<span id="st-lowcnt">0</span>)</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Code</th><th>Name</th><th>Good</th><th>Min</th></tr></thead><tbody id="dash-low-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-emerald-400 mb-3"><i class="fa-solid fa-layer-group mr-1.5"></i>Active Batches</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model - Color</th><th>Batch</th><th>WIP</th><th>Bad SFG</th><th>Good SFG</th></tr></thead><tbody id="dash-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-sky-400 mb-3"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Recent Activity</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Date</th><th>Action</th><th>Qty</th></tr></thead><tbody id="dash-recent-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
           </div>
         </section>
 
@@ -107,10 +106,7 @@
             <div><label class="text-[11px] text-slate-400 block mb-1">BOM Search</label><input type="text" id="mr-bom" oninput="renderMasterReport()" placeholder="BOM..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs" /></div>
             <button onclick="exportMasterExcel()" class="bg-emerald-600 hover:bg-emerald-700 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-file-excel mr-1"></i>Export</button>
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
-            <h3 class="font-bold text-blue-400 mb-3">Model & Batch Summary</h3>
-            <table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2">Model</th><th class="p-2">Batch</th><th class="p-2">Color</th><th class="p-2">Prod Disp</th><th class="p-2">SFG Made</th><th class="p-2">WIP</th><th class="p-2">Packing</th><th class="p-2">Bad SFG</th><th class="p-2">Good SFG Hand</th></tr></thead><tbody id="mr-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table>
-          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto"><h3 class="font-bold text-blue-400 mb-3">Model & Batch Summary</h3><table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2">Model</th><th class="p-2">Batch</th><th class="p-2">Color</th><th class="p-2">Prod Disp</th><th class="p-2">SFG Made</th><th class="p-2">WIP</th><th class="p-2">Packing</th><th class="p-2">Bad SFG</th><th class="p-2">Good SFG Hand</th></tr></thead><tbody id="mr-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
             <h3 class="font-bold mb-3">Master BOM Report (কার কাছে কত পিস পাবো ও স্টক)</h3>
             <table id="mr-bom-table" class="w-full text-left text-xs whitespace-nowrap">
@@ -120,7 +116,7 @@
           </div>
         </section>
 
-        <!-- 3. ALL ENTRIES (ADMIN EDIT & DELETE WITH BAD SFG ROLLBACK) -->
+        <!-- 3. ALL ENTRIES (ADMIN EDIT & DELETE) -->
         <section id="tab-entries" class="tab-view hidden space-y-4">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
             <div><label class="text-[11px] text-slate-400 block mb-1">From</label><input type="date" id="tx-from" onchange="renderEntriesTable()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs" /></div>
@@ -180,7 +176,7 @@
           </div>
         </section>
 
-        <!-- 5. MODEL, COLOR & RECIPE -->
+        <!-- 5. MODEL, COLOR & RECIPE (WITH ADD ALL BOMs + EDITABLE USAGE QTY) -->
         <section id="tab-models" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-4 space-y-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -194,20 +190,50 @@
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model</th><th>Colors</th><th class="text-right">Action</th></tr></thead><tbody id="models-list-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
           </div>
+
           <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-emerald-400">Model + Color BOM Recipe</h3>
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+              <h3 class="font-bold text-emerald-400">Model + Color BOM Recipe</h3>
+              <span class="text-xs text-slate-400">মোট BOM: <b id="rcp-count" class="text-emerald-400">0</b> টি</span>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div><label class="text-xs text-slate-400 block mb-1">Model</label><select id="rcp-model" onchange="onRecipeModelChange()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs"></select></div>
               <div><label class="text-xs text-slate-400 block mb-1">Color</label><select id="rcp-color" onchange="loadRecipeItems()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs"></select></div>
               <div class="flex gap-2"><select id="rcp-copy-color" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-xs"></select><button type="button" onclick="copyRecipeFromColor()" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg text-xs font-bold">Copy</button></div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end border-t border-slate-800 pt-4">
-              <div class="sm:col-span-6"><label class="text-xs text-slate-400 block mb-1">BOM Item</label><select id="rcp-bom" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs"></select></div>
-              <div class="sm:col-span-3"><label class="text-xs text-slate-400 block mb-1">Usage Qty</label><input type="number" id="rcp-qty" value="1" min="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
-              <div class="sm:col-span-3"><button type="button" onclick="addRecipeItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 py-2 rounded-lg text-xs font-bold">+ Add BOM</button></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end border-t border-slate-800 pt-4">
+              <div class="sm:col-span-5">
+                <label class="text-xs text-slate-400 block mb-1">BOM Item (একটি বা ALL BOMs)</label>
+                <input type="text" id="rcp-bom-search" oninput="fillRecipeBomSelect(this.value)" placeholder="🔍 Search BOM..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs mb-1" />
+                <select id="rcp-bom" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs"></select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-xs text-slate-400 block mb-1">Usage Qty</label>
+                <input type="number" id="rcp-qty" value="1" min="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div class="sm:col-span-5 flex gap-2">
+                <button type="button" onclick="addRecipeItem()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 py-2 rounded-lg text-xs font-bold">+ Add BOM</button>
+                <button type="button" onclick="addAllBomsToRecipe()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 py-2 rounded-lg text-xs font-bold">+ Add All BOMs</button>
+              </div>
             </div>
-            <div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2">Code</th><th class="p-2">BOM</th><th class="p-2">Usage</th><th class="p-2 text-right">Remove</th></tr></thead><tbody id="rcp-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
-            <button type="button" onclick="saveRecipe()" class="bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-xl font-bold text-xs">Save Model-Color Recipe</button>
+
+            <div class="flex flex-col sm:flex-row justify-between gap-2 items-center">
+              <input type="text" id="rcp-table-search" oninput="filterRecipeTable(this.value)" placeholder="🔍 টেবিলের ভেতর BOM খুঁজুন..." class="w-full sm:w-64 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs" />
+              <button type="button" onclick="clearRecipeItems()" class="text-xs text-red-400 hover:text-red-300 font-semibold">Clear All</button>
+            </div>
+
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-950 text-slate-400 border-b border-slate-800 sticky top-0">
+                  <tr><th class="p-2">Code</th><th class="p-2">BOM Name</th><th class="p-2 w-28">Usage Qty (Editable)</th><th class="p-2 text-right">Remove</th></tr>
+                </thead>
+                <tbody id="rcp-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+            <button type="button" onclick="saveRecipe()" class="bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-xl font-bold text-xs">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Save Model-Color Recipe
+            </button>
           </div>
         </section>
 
@@ -270,7 +296,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, orderBy, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const SUPER_ADMIN_EMAIL = "hasannirob234@gmail.com";
     const PERMS = [
@@ -354,24 +380,38 @@
       document.getElementById("sidebar").classList.add("-translate-x-full");
     };
 
-    window.syncAll = async () => {
-      const [bS, mS, rS, btS, tS, uS] = await Promise.all([
-        getDocs(query(collection(db, "bom_items"), orderBy("code"))),
-        getDocs(query(collection(db, "models"), orderBy("modelName"))),
-        getDocs(collection(db, "bom_recipes")),
-        getDocs(collection(db, "batches")),
-        getDocs(query(collection(db, "transactions"), orderBy("createdAt", "desc"))),
-        getDocs(collection(db, "users"))
-      ]);
-      state.bomItems = bS.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.models = mS.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.recipes = rS.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.batches = btS.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.transactions = tS.docs.map(d => ({ id: d.id, ...d.data() }));
-      state.users = uS.docs.map(d => ({ id: d.id, ...d.data() }));
+    async function syncAll() {
+      try {
+        const [bS, mS, rS, btS, tS, uS] = await Promise.all([
+          getDocs(collection(db, "bom_items")),
+          getDocs(collection(db, "models")),
+          getDocs(collection(db, "bom_recipes")),
+          getDocs(collection(db, "batches")),
+          getDocs(collection(db, "transactions")),
+          getDocs(collection(db, "users"))
+        ]);
+        state.bomItems = bS.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.code || "").localeCompare(b.code || ""));
+        state.models = mS.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.modelName || "").localeCompare(b.modelName || ""));
+        state.recipes = rS.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.batches = btS.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.transactions = tS.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        state.users = uS.docs.map(d => ({ id: d.id, ...d.data() }));
 
-      populateDropdowns(); renderDashboard(); renderMasterReport(); renderEntriesTable(); renderBomList(); renderModelsList(); renderUsersList();
-    };
+        document.getElementById("sync-status-badge").textContent = `BOM: ${state.bomItems.length} | Model: ${state.models.length} | Batch: ${state.batches.length}`;
+        populateDropdowns(); renderDashboard(); renderMasterReport(); renderEntriesTable(); renderBomList(); renderModelsList(); renderUsersList();
+      } catch (err) {
+        alert("Admin Sync Error: " + err.message);
+      }
+    }
+    window.syncAll = syncAll;
+
+    function fillRecipeBomSelect(q = "") {
+      const el = document.getElementById("rcp-bom"), s = q.trim().toLowerCase(), prev = el.value;
+      const items = state.bomItems.filter(b => !s || `${b.code} ${b.name}`.toLowerCase().includes(s));
+      el.innerHTML = '<option value="">-- Select BOM --</option><option value="__ALL__">ALL BOMs (সবগুলো যোগ করুন)</option>' + items.map(b => `<option value="${b.id}">${b.code} - ${b.name}</option>`).join("");
+      if (items.some(i => i.id === prev)) el.value = prev; else if (s && items.length === 1) el.value = items[0].id;
+    }
+    window.fillRecipeBomSelect = fillRecipeBomSelect;
 
     function populateDropdowns() {
       const uniqMods = [...new Set(state.models.map(m => m.modelName))];
@@ -379,7 +419,7 @@
       document.getElementById("mr-model").innerHTML = modAll;
       document.getElementById("tx-model").innerHTML = modAll;
       document.getElementById("rcp-model").innerHTML = '<option value="">-- Select Model --</option>' + state.models.map(m => `<option value="${m.id}">${m.modelName}</option>`).join("");
-      document.getElementById("rcp-bom").innerHTML = '<option value="">-- Select BOM --</option>' + state.bomItems.map(b => `<option value="${b.id}">${b.code} - ${b.name}</option>`).join("");
+      fillRecipeBomSelect(document.getElementById("rcp-bom-search")?.value || "");
       onMrModelChange();
     }
 
@@ -394,22 +434,41 @@
       document.getElementById("st-wip").textContent = state.batches.reduce((a, b) => a + Math.max(0, (b.dispatchedQty||0)-(b.sfgReceivedQty||0)-(b.badSfgFromProd||0)), 0);
       document.getElementById("st-pack").textContent = state.batches.reduce((a, b) => a + ((b.packingSentQty||0)-(b.badSfgFromPack||0)), 0);
 
+      const modMap = {};
+      state.batches.forEach(b => {
+        if (!modMap[b.modelName]) modMap[b.modelName] = { disp: 0, sfg: 0, hand: 0 };
+        modMap[b.modelName].disp += b.dispatchedQty || 0;
+        modMap[b.modelName].sfg += (b.sfgReceivedQty || 0) + (b.badSfgReturnedGood || 0);
+        modMap[b.modelName].hand += (b.sfgReceivedQty || 0) + (b.badSfgReturnedGood || 0) - (b.packingSentQty || 0);
+      });
+      document.getElementById("dash-model-bars").innerHTML = Object.entries(modMap).length ? Object.entries(modMap).map(([m, v]) => {
+        const pct = v.disp > 0 ? Math.min(100, Math.round((v.sfg / v.disp) * 100)) : 0;
+        return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold">${m}</span><span class="text-slate-400">SFG: <b class="text-emerald-400">${v.sfg}</b> / ${v.disp} (${pct}%) | Hand: <b class="text-blue-400">${v.hand}</b></span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-emerald-500" style="width:${pct}%"></div></div></div>`;
+      }).join("") : `<div class="text-xs text-slate-500">এখনো কোনো প্রোডাকশন ডাটা নেই</div>`;
+
+      const badList = state.transactions.filter(t => t.type === "BAD_SFG").slice(0, 6);
+      document.getElementById("dash-badsfg-tbody").innerHTML = badList.length ? badList.map(t => `<tr><td class="py-2">${t.modelName} (${t.batchNo})</td><td>${t.source}</td><td class="text-amber-400 font-bold">${t.qty}</td><td><span class="bg-amber-400/20 text-amber-200 px-2 py-0.5 rounded-full text-[10px]">${t.note}</span></td></tr>`).join("") : `<tr><td colspan="4" class="py-3 text-center text-slate-500">কোনো Bad SFG নেই</td></tr>`;
+
       const low = state.bomItems.filter(b => (b.goodStock || 0) <= (b.minAlert || 0));
-      document.getElementById("dash-low-tbody").innerHTML = low.length ? low.map(b => `<tr><td class="py-2">${b.code}</td><td>${b.name}</td><td class="text-rose-400 font-bold">${b.goodStock||0}</td><td>${b.minAlert||0}</td></tr>`).join("") : `<tr><td colspan="4" class="py-3 text-center text-slate-500">সব পর্যাপ্ত স্টকে আছে</td></tr>`;
-      document.getElementById("dash-batch-tbody").innerHTML = state.batches.slice(0, 10).map(b => `<tr><td class="py-2">${b.modelName} (${b.color})</td><td>${b.batchNo}</td><td class="text-cyan-400">${(b.dispatchedQty||0)-(b.sfgReceivedQty||0)-(b.badSfgFromProd||0)}</td><td class="text-amber-400">${(b.badSfgFromProd||0)+(b.badSfgFromPack||0)-(b.badSfgReturnedGood||0)}</td><td class="text-emerald-400 font-bold">${(b.sfgReceivedQty||0)+(b.badSfgReturnedGood||0)-(b.packingSentQty||0)}</td></tr>`).join("");
+      document.getElementById("st-lowcnt").textContent = low.length;
+      document.getElementById("dash-low-tbody").innerHTML = low.length ? low.slice(0,8).map(b => `<tr><td class="py-2">${b.code}</td><td>${b.name}</td><td class="text-rose-400 font-bold">${b.goodStock||0}</td><td>${b.minAlert||0}</td></tr>`).join("") : `<tr><td colspan="4" class="py-3 text-center text-slate-500">সব পর্যাপ্ত স্টকে আছে</td></tr>`;
+      document.getElementById("dash-batch-tbody").innerHTML = state.batches.slice(0, 8).map(b => `<tr><td class="py-2">${b.modelName} (${b.color})</td><td>${b.batchNo}</td><td class="text-cyan-400">${(b.dispatchedQty||0)-(b.sfgReceivedQty||0)-(b.badSfgFromProd||0)}</td><td class="text-amber-400">${(b.badSfgFromProd||0)+(b.badSfgFromPack||0)-(b.badSfgReturnedGood||0)}</td><td class="text-emerald-400 font-bold">${(b.sfgReceivedQty||0)+(b.badSfgReturnedGood||0)-(b.packingSentQty||0)}</td></tr>`).join("");
+      document.getElementById("dash-recent-tbody").innerHTML = state.transactions.slice(0, 8).map(t => `<tr><td class="py-2">${t.date}</td><td><span class="bg-slate-800 px-1.5 py-0.5 rounded text-[10px]">${t.type}</span></td><td class="font-bold">${t.qty}</td></tr>`).join("");
     }
 
-    window.onMrModelChange = () => {
+    function onMrModelChange() {
       const m = document.getElementById("mr-model").value, bNos = [...new Set(state.batches.filter(b => !m || b.modelName === m).map(b => b.batchNo))];
       document.getElementById("mr-batch").innerHTML = '<option value="">All Batches</option>' + bNos.map(n => `<option value="${n}">${n}</option>`).join("");
       onMrBatchChange();
-    };
-    window.onMrBatchChange = () => {
+    }
+    window.onMrModelChange = onMrModelChange;
+    function onMrBatchChange() {
       const m = document.getElementById("mr-model").value, bNo = document.getElementById("mr-batch").value, cols = [...new Set(state.batches.filter(b => (!m || b.modelName === m) && (!bNo || b.batchNo === bNo)).map(b => b.color))];
       document.getElementById("mr-color").innerHTML = '<option value="">All Colors</option>' + cols.map(c => `<option value="${c}">${c}</option>`).join("");
       renderMasterReport();
-    };
-    window.renderMasterReport = () => {
+    }
+    window.onMrBatchChange = onMrBatchChange;
+    function renderMasterReport() {
       const from = document.getElementById("mr-from").value, to = document.getElementById("mr-to").value, mName = document.getElementById("mr-model").value, bNo = document.getElementById("mr-batch").value, col = document.getElementById("mr-color").value, bomQ = document.getElementById("mr-bom").value.trim().toLowerCase();
       document.getElementById("mr-batch-tbody").innerHTML = state.batches.filter(b => (!mName || b.modelName === mName) && (!bNo || b.batchNo === bNo) && (!col || b.color === col)).map(b => `<tr><td class="p-2">${b.modelName}</td><td class="p-2 font-bold">${b.batchNo}</td><td class="p-2">${b.color}</td><td class="p-2">${b.dispatchedQty}</td><td class="p-2 text-emerald-400">${b.sfgReceivedQty}</td><td class="p-2 text-amber-400">${(b.dispatchedQty||0)-(b.sfgReceivedQty||0)-(b.badSfgFromProd||0)}</td><td class="p-2">${(b.packingSentQty||0)-(b.badSfgFromPack||0)}</td><td class="p-2 text-amber-400 font-bold">${(b.badSfgFromProd||0)+(b.badSfgFromPack||0)-(b.badSfgReturnedGood||0)}</td><td class="p-2 font-bold text-emerald-400">${(b.sfgReceivedQty||0)+(b.badSfgReturnedGood||0)-(b.packingSentQty||0)}</td></tr>`).join("");
       const batchMap = new Map(state.batches.map(b => [b.id, b])), stats = {};
@@ -430,7 +489,8 @@
       }
       const rows = Object.values(stats).filter(s => (!bomQ || `${s.code} ${s.name}`.toLowerCase().includes(bomQ)) && (!isBF || s.received > 0 || s.prodIssue > 0 || s.reworkIssue > 0 || s.sfgUsed > 0 || s.serviceSent > 0));
       document.getElementById("mr-bom-tbody").innerHTML = rows.map(s => { const pD = Math.max(0, s.prodIssue - s.sfgUsed - s.prodRetAll), rD = Math.max(0, s.reworkIssue - s.reworkRetAll); return `<tr><td class="p-2">${s.code}</td><td class="p-2">${s.name}</td><td class="p-2">${s.received}</td><td class="p-2">${s.prodIssue}</td><td class="p-2">${s.sfgUsed}</td><td class="p-2">${s.reworkIssue}</td><td class="p-2">${s.goodRet}</td><td class="p-2 text-amber-400">${s.faulty}</td><td class="p-2 text-red-400">${s.wastage}</td><td class="p-2">${s.serviceSent}</td><td class="p-2 font-bold ${pD>0?'text-amber-400':'text-emerald-400'}">${pD}</td><td class="p-2 font-bold ${rD>0?'text-amber-400':'text-emerald-400'}">${rD}</td><td class="p-2 font-bold text-emerald-400">${s.inHandGood}</td><td class="p-2 font-bold text-sky-400">${s.inHandFaulty}</td></tr>`; }).join("");
-    };
+    }
+    window.renderMasterReport = renderMasterReport;
     window.exportMasterExcel = () => {
       const m = document.getElementById("mr-model").value || "All Models", b = document.getElementById("mr-batch").value || "All Batches", c = document.getElementById("mr-color").value || "All Colors";
       const rows = [["HASAN ERP — MASTER REPORT"], [`Model: ${m} | Batch: ${b} | Color: ${c} | Date: ${new Date().toISOString().split("T")[0]}`], []];
@@ -439,12 +499,13 @@
       XLSX.writeFile(wb, `Master_Report_${m}_${b}.xlsx`);
     };
 
-    window.renderEntriesTable = () => {
+    function renderEntriesTable() {
       const from = document.getElementById("tx-from").value, to = document.getElementById("tx-to").value, type = document.getElementById("tx-type").value, mName = document.getElementById("tx-model").value, q = document.getElementById("tx-search").value.trim().toLowerCase();
       const list = state.transactions.filter(t => (!from || t.date >= from) && (!to || t.date <= to) && (!type || t.type === type) && (!mName || t.modelName === mName) && (!q || `${t.batchNo||""} ${t.bomName||""} ${t.bomCode||""} ${t.modelName||""} ${t.note||""}`.toLowerCase().includes(q)));
       document.getElementById("tx-tbody").innerHTML = list.map(t => `
         <tr><td class="p-2.5">${t.date}</td><td class="p-2.5"><span class="bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold">${t.type}</span></td><td class="p-2.5">${t.modelName ? `${t.modelName} | ${t.color||""} | <b>${t.batchNo||""}</b>` : "-"}</td><td class="p-2.5">${t.bomName ? `${t.bomCode} - ${t.bomName}` : ""} ${t.returnType ? `<span class="text-sky-400 font-bold">(${t.returnType})</span>` : ""} ${t.note ? `<span class="text-amber-300">[${t.note}]</span>` : ""}</td><td class="p-2.5 font-bold">${t.qty}</td><td class="p-2.5 text-slate-400">${t.userName||t.userEmail}</td><td class="p-2.5 text-right space-x-2"><button onclick="openEditTx('${t.id}')" class="text-blue-400">Edit</button><button onclick="deleteTx('${t.id}')" class="text-red-400">Delete</button></td></tr>`).join("");
-    };
+    }
+    window.renderEntriesTable = renderEntriesTable;
 
     window.openEditTx = (id) => {
       const tx = state.transactions.find(x => x.id === id); if (!tx) return;
@@ -484,9 +545,7 @@
           if (tx.source === "PROD") t.update(batchRef, { badSfgFromProd: (batchSnap.data().badSfgFromProd || 0) + delta });
           else t.update(batchRef, { badSfgFromPack: (batchSnap.data().badSfgFromPack || 0) + delta });
         }
-        else if (tx.type === "BAD_SFG_RETURN" && batchSnap?.exists()) {
-          t.update(batchRef, { badSfgReturnedGood: (batchSnap.data().badSfgReturnedGood || 0) + delta });
-        }
+        else if (tx.type === "BAD_SFG_RETURN" && batchSnap?.exists()) { t.update(batchRef, { badSfgReturnedGood: (batchSnap.data().badSfgReturnedGood || 0) + delta }); }
         else if (tx.type === "PROD_RETURN") {
           const b = bomMap.get(tx.bomId); if (b) { if (tx.returnType === "GOOD") t.update(b.ref, { goodStock: (b.data.goodStock||0)+delta }); if (tx.returnType === "FAULTY") t.update(b.ref, { faultyStock: (b.data.faultyStock||0)+delta }); if (tx.returnType === "WASTAGE") t.update(b.ref, { wastageQty: (b.data.wastageQty||0)+delta }); }
           if (batchSnap?.exists()) { const f = tx.returnType==="GOOD"?"prodRetGood":tx.returnType==="FAULTY"?"prodRetFaulty":"prodRetWastage"; const m={...(batchSnap.data()[f]||{})}; m[tx.bomId]=(m[tx.bomId]||0)+delta; t.update(batchRef,{[f]:m}); }
@@ -522,7 +581,7 @@
       document.getElementById("bulk-bom-file").value=""; toast(`${c} টি BOM আপলোড হয়েছে!`); await syncAll();
     };
 
-    // MODEL & RECIPE
+    // MODEL & RECIPE (WITH ADD ALL BOMs + EDITABLE USAGE QTY)
     document.getElementById("model-form").addEventListener("submit", async (e) => {
       e.preventDefault(); const id = document.getElementById("mod-id").value, modelName = document.getElementById("mod-name").value.trim(), colors = document.getElementById("mod-colors").value.split(",").map(x => x.trim()).filter(Boolean);
       if (id) await updateDoc(doc(db, "models", id), { modelName, colors });
@@ -537,13 +596,63 @@
     window.editModel = (id) => { const m=state.models.find(x=>x.id===id); if(!m)return; document.getElementById("mod-id").value=m.id; document.getElementById("mod-name").value=m.modelName; document.getElementById("mod-colors").value=(m.colors||[]).join(", "); document.getElementById("mod-cancel-btn").classList.remove("hidden"); };
     window.deleteModel = async (id) => { if(confirm("ডিলিট করবেন?")) { await deleteDoc(doc(db,"models",id)); await syncAll(); } };
     function renderModelsList() { document.getElementById("models-list-tbody").innerHTML = state.models.map(m => `<tr><td class="py-2 font-semibold">${m.modelName}</td><td>${(m.colors||[]).join(", ")}</td><td class="text-right space-x-2"><button onclick="editModel('${m.id}')" class="text-blue-400">Edit</button><button onclick="deleteModel('${m.id}')" class="text-red-400">Del</button></td></tr>`).join(""); }
+
     window.onRecipeModelChange = () => { const m=state.models.find(x=>x.id===document.getElementById("rcp-model").value); const o=m?m.colors.map(c=>`<option value="${c}">${c}</option>`).join(""):""; document.getElementById("rcp-color").innerHTML=o; document.getElementById("rcp-copy-color").innerHTML=o; loadRecipeItems(); };
     window.loadRecipeItems = () => { const r=state.recipes.find(x=>x.id===`${document.getElementById("rcp-model").value}_${document.getElementById("rcp-color").value}`); currentRecipe=r?JSON.parse(JSON.stringify(r.items||[])):[]; renderRecipeTable(); };
     window.copyRecipeFromColor = () => { const r=state.recipes.find(x=>x.id===`${document.getElementById("rcp-model").value}_${document.getElementById("rcp-copy-color").value}`); if(!r)return toast("রেসিপি নেই",false); currentRecipe=JSON.parse(JSON.stringify(r.items||[])); renderRecipeTable(); toast("কপি হয়েছে — Save করুন!"); };
-    window.addRecipeItem = () => { const bid=document.getElementById("rcp-bom").value, qty=Number(document.getElementById("rcp-qty").value), bom=state.bomItems.find(b=>b.id===bid); if(!bom||qty<=0)return; const i=currentRecipe.findIndex(x=>x.bomId===bid); if(i>=0)currentRecipe[i].usageQty=qty; else currentRecipe.push({bomId:bid,bomCode:bom.code,bomName:bom.name,usageQty:qty}); renderRecipeTable(); };
-    window.removeRecipeItem = (i) => { currentRecipe.splice(i,1); renderRecipeTable(); };
-    function renderRecipeTable() { document.getElementById("rcp-tbody").innerHTML = currentRecipe.map((it,i)=>`<tr><td class="p-2">${it.bomCode}</td><td class="p-2">${it.bomName}</td><td class="p-2 font-bold">${it.usageQty}</td><td class="p-2 text-right"><button onclick="removeRecipeItem(${i})" class="text-red-400">Remove</button></td></tr>`).join(""); }
-    window.saveRecipe = async () => { const mId=document.getElementById("rcp-model").value, col=document.getElementById("rcp-color").value, mod=state.models.find(m=>m.id===mId); if(!mod||!col)return; await setDoc(doc(db,"bom_recipes",`${mId}_${col}`),{modelId:mId,modelName:mod.modelName,color:col,items:currentRecipe,updatedAt:serverTimestamp()}); toast("রেসিপি সেভ হয়েছে!"); await syncAll(); };
+
+    window.addAllBomsToRecipe = () => {
+      const defQty = Math.max(1, Number(document.getElementById("rcp-qty").value || 1));
+      let added = 0;
+      for (const bom of state.bomItems) {
+        if (!currentRecipe.some(x => x.bomId === bom.id)) {
+          currentRecipe.push({ bomId: bom.id, bomCode: bom.code, bomName: bom.name, usageQty: defQty });
+          added++;
+        }
+      }
+      renderRecipeTable();
+      toast(added > 0 ? `${added} টি BOM যোগ হয়েছে — প্রয়োজন অনুযায়ী Qty এডিট/Remove করে Save করুন!` : "সব BOM আগেই যোগ করা আছে।");
+    };
+
+    window.addRecipeItem = () => {
+      const bid = document.getElementById("rcp-bom").value;
+      if (bid === "__ALL__") return window.addAllBomsToRecipe();
+      const qty = Number(document.getElementById("rcp-qty").value), bom = state.bomItems.find(b => b.id === bid);
+      if (!bom || qty <= 0) return;
+      const i = currentRecipe.findIndex(x => x.bomId === bid);
+      if (i >= 0) currentRecipe[i].usageQty = qty;
+      else currentRecipe.push({ bomId: bid, bomCode: bom.code, bomName: bom.name, usageQty: qty });
+      renderRecipeTable();
+    };
+    window.updateRecipeQty = (idx, val) => {
+      const q = Number(val);
+      if (currentRecipe[idx]) currentRecipe[idx].usageQty = q > 0 ? q : 1;
+    };
+    window.removeRecipeItem = (i) => { currentRecipe.splice(i, 1); renderRecipeTable(); };
+    window.clearRecipeItems = () => { if (confirm("তালিকার সব BOM মুছবেন?")) { currentRecipe = []; renderRecipeTable(); } };
+    window.filterRecipeTable = (q) => {
+      const s = q.trim().toLowerCase();
+      document.querySelectorAll("#rcp-tbody tr").forEach(tr => tr.classList.toggle("hidden", s && !(tr.dataset.text || "").toLowerCase().includes(s)));
+    };
+    function renderRecipeTable() {
+      document.getElementById("rcp-count").textContent = currentRecipe.length;
+      document.getElementById("rcp-tbody").innerHTML = currentRecipe.length ? currentRecipe.map((it, i) => `
+        <tr data-text="${it.bomCode} ${it.bomName}">
+          <td class="p-2">${it.bomCode}</td>
+          <td class="p-2 font-semibold">${it.bomName}</td>
+          <td class="p-2"><input type="number" min="1" value="${it.usageQty}" oninput="updateRecipeQty(${i}, this.value)" class="w-24 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded px-2 py-1 text-xs font-bold text-emerald-300" /></td>
+          <td class="p-2 text-right"><button type="button" onclick="removeRecipeItem(${i})" class="bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white px-2.5 py-1 rounded text-[11px] font-bold">Remove</button></td>
+        </tr>`).join("") : `<tr><td colspan="4" class="p-3 text-center text-slate-500">কোনো BOM যোগ করা হয়নি</td></tr>`;
+      window.filterRecipeTable(document.getElementById("rcp-table-search")?.value || "");
+    }
+    window.saveRecipe = async () => {
+      const mId = document.getElementById("rcp-model").value, col = document.getElementById("rcp-color").value, mod = state.models.find(m => m.id === mId);
+      if (!mod || !col) return toast("Model ও Color সিলেক্ট করুন", false);
+      const cleanItems = currentRecipe.map(it => ({ ...it, usageQty: Math.max(1, Number(it.usageQty || 1)) }));
+      await setDoc(doc(db, "bom_recipes", `${mId}_${col}`), { modelId: mId, modelName: mod.modelName, color: col, items: cleanItems, updatedAt: serverTimestamp() });
+      toast(`${mod.modelName} (${col}) রেসিপি (${cleanItems.length} টি BOM) সেভ হয়েছে!`);
+      await syncAll();
+    };
 
     // USER & PERMISSIONS
     document.getElementById("user-form").addEventListener("submit", async (e) => {
