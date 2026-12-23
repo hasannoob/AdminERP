@@ -15,6 +15,17 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans text-sm">
 
+  <!-- GLOBAL LOADING OVERLAY -->
+  <div id="loading-overlay" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-[100]">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl px-8 py-6 flex flex-col items-center gap-3 shadow-2xl">
+      <div class="w-11 h-11 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+      <div id="loading-text" class="text-sm font-bold text-white">Saving... অনুগ্রহ করে অপেক্ষা করুন</div>
+    </div>
+  </div>
+
+  <!-- FLOATING SUCCESS / ERROR TOAST -->
+  <div id="toast-msg" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-6 py-3.5 rounded-2xl font-bold text-xs shadow-2xl border flex items-center gap-2.5"></div>
+
   <!-- ADMIN LOGIN OVERLAY -->
   <div id="login-overlay" class="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl">
@@ -36,18 +47,19 @@
 
   <!-- MAIN ADMIN DASHBOARD -->
   <div id="admin-app" class="hidden flex flex-col min-h-screen">
-    <header class="bg-slate-900 border-b border-slate-800 px-5 py-3.5 flex justify-between items-center sticky top-0 z-30">
-      <div class="flex items-center gap-3">
+    <header class="bg-slate-900 border-b border-slate-800 px-4 sm:px-5 py-3 flex justify-between items-center sticky top-0 z-30">
+      <div class="flex items-center gap-2.5">
         <button onclick="toggleSidebar()" class="lg:hidden bg-slate-800 px-3 py-2 rounded-lg text-slate-300"><i class="fa-solid fa-bars"></i></button>
-        <h1 class="text-lg font-black tracking-wide">HASAN <span class="text-blue-500">ERP</span>
-          <span class="ml-2 text-[11px] bg-red-600/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-bold">ADMIN</span>
+        <h1 class="text-base sm:text-lg font-black tracking-wide">HASAN <span class="text-blue-500">ERP</span>
+          <span class="hidden sm:inline ml-2 text-[11px] bg-red-600/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-bold">ADMIN</span>
         </h1>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
         <span id="sync-status-badge" class="hidden md:inline text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg"></span>
-        <span id="admin-email-badge" class="hidden sm:inline text-xs text-slate-400"></span>
-        <button onclick="syncAll()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Sync</button>
-        <button id="logout-btn" class="bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-600/30 px-3 py-1.5 rounded-lg text-xs font-bold transition">Logout</button>
+        <span id="admin-email-badge" class="hidden xl:inline text-xs text-slate-400"></span>
+        <button onclick="syncAll(true)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-rotate mr-1"></i>Sync</button>
+        <button onclick="window.location.reload()" class="bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold transition"><i class="fa-solid fa-arrows-rotate mr-1"></i>Refresh</button>
+        <button id="logout-btn" class="bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-600/30 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">Logout</button>
       </div>
     </header>
 
@@ -70,7 +82,6 @@
       </aside>
 
       <main class="flex-1 p-5 overflow-x-hidden space-y-5">
-        <div id="toast-msg" class="hidden px-4 py-3 rounded-xl font-semibold text-xs border"></div>
 
         <!-- 1. DASHBOARD -->
         <section id="tab-dashboard" class="tab-view space-y-5">
@@ -154,29 +165,37 @@
                   <div><label class="text-xs text-slate-400 block mb-1">BOM Code</label><input type="text" id="bom-code" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
                   <div><label class="text-xs text-slate-400 block mb-1">BOM Name</label><input type="text" id="bom-name" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-3 gap-3">
+                  <div><label class="text-xs text-slate-400 block mb-1">Model (ঐচ্ছিক)</label><select id="bom-model" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-xs"><option value="">Auto / All</option></select></div>
                   <div><label class="text-xs text-slate-400 block mb-1">Unit</label><input type="text" id="bom-unit" value="Pcs" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
-                  <div><label class="text-xs text-slate-400 block mb-1">Min Alert Qty</label><input type="number" id="bom-min" value="50" min="0" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
+                  <div><label class="text-xs text-slate-400 block mb-1">Min Alert</label><input type="number" id="bom-min" value="50" min="0" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs" /></div>
                 </div>
                 <div class="flex gap-2"><button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded-xl font-bold text-xs">Save BOM</button><button type="button" id="bom-cancel-btn" onclick="resetBomForm()" class="hidden bg-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Cancel</button></div>
               </form>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
               <h3 class="font-bold text-emerald-400">Bulk BOM Upload (Excel / CSV)</h3>
-              <p class="text-xs text-slate-400">কলাম: <code class="text-amber-400">code, name, unit, minAlert, initialQty</code></p>
+              <p class="text-xs text-slate-400">কলাম: <code class="text-amber-400">code, name, modelName, unit, minAlert, initialQty</code></p>
               <input type="file" id="bulk-bom-file" accept=".xlsx,.xls,.csv" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs" />
               <div class="flex gap-2"><button onclick="uploadBulkBom()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 py-2 rounded-xl font-bold text-xs">Upload BOM Excel</button><button onclick="downloadBomTemplate()" class="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Template</button></div>
             </div>
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto space-y-3">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+              <h3 class="font-bold">All BOM Items</h3>
+              <div class="flex gap-2">
+                <select id="bom-filter-model" onchange="renderBomList()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs"><option value="">All Models</option></select>
+                <input type="text" id="bom-filter-q" oninput="renderBomList()" placeholder="🔍 Search BOM..." class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs" />
+              </div>
+            </div>
             <table class="w-full text-left text-xs whitespace-nowrap">
-              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2.5">Code</th><th class="p-2.5">Name</th><th class="p-2.5">Unit</th><th class="p-2.5">Good</th><th class="p-2.5">Faulty</th><th class="p-2.5">Wastage</th><th class="p-2.5">Min</th><th class="p-2.5 text-right">Action</th></tr></thead>
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2.5">Code</th><th class="p-2.5">Name</th><th class="p-2.5">Model</th><th class="p-2.5">Unit</th><th class="p-2.5">Good</th><th class="p-2.5">Faulty</th><th class="p-2.5">Wastage</th><th class="p-2.5">Min</th><th class="p-2.5 text-right">Action</th></tr></thead>
               <tbody id="bom-list-tbody" class="divide-y divide-slate-800/60"></tbody>
             </table>
           </div>
         </section>
 
-        <!-- 5. MODEL, COLOR & RECIPE (WITH ADD ALL BOMs + EDITABLE USAGE QTY) -->
+        <!-- 5. MODEL, COLOR & RECIPE (STRICTLY FILTERED TO SELECTED MODEL) -->
         <section id="tab-models" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-4 space-y-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -204,7 +223,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end border-t border-slate-800 pt-4">
               <div class="sm:col-span-5">
-                <label class="text-xs text-slate-400 block mb-1">BOM Item (একটি বা ALL BOMs)</label>
+                <div class="flex justify-between items-center mb-1">
+                  <label class="text-xs text-slate-400">BOM Item</label>
+                  <label class="flex items-center gap-1 text-[11px] text-emerald-400 cursor-pointer">
+                    <input type="checkbox" id="rcp-only-model" checked onchange="fillRecipeBomSelect(document.getElementById('rcp-bom-search').value)" class="accent-emerald-500" />
+                    শুধু এই মডেলের BOM
+                  </label>
+                </div>
                 <input type="text" id="rcp-bom-search" oninput="fillRecipeBomSelect(this.value)" placeholder="🔍 Search BOM..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs mb-1" />
                 <select id="rcp-bom" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs"></select>
               </div>
@@ -330,6 +355,37 @@
 
     const state = { user: null, bomItems: [], models: [], recipes: [], batches: [], transactions: [], users: [] };
     let currentRecipe = [];
+    let isBusy = false;
+
+    function setLoading(show, text = "Saving... অনুগ্রহ করে অপেক্ষা করুন") {
+      isBusy = show;
+      document.getElementById("loading-text").textContent = text;
+      document.getElementById("loading-overlay").classList.toggle("hidden", !show);
+    }
+
+    function toast(msg, ok = true) {
+      const el = document.getElementById("toast-msg");
+      el.innerHTML = ok
+        ? `<i class="fa-solid fa-circle-check text-base"></i><span>${msg}</span>`
+        : `<i class="fa-solid fa-circle-exclamation text-base"></i><span>${msg}</span>`;
+      el.className = ok
+        ? "fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-6 py-3.5 rounded-2xl font-bold text-xs shadow-2xl border flex items-center gap-2.5 bg-emerald-950/95 border-emerald-500 text-emerald-300"
+        : "fixed top-5 left-1/2 -translate-x-1/2 z-[110] px-6 py-3.5 rounded-2xl font-bold text-xs shadow-2xl border flex items-center gap-2.5 bg-red-950/95 border-red-500 text-red-300";
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    async function runWithLoader(fn, successMsg = "Update Successful! সফলভাবে সেভ হয়েছে।", loadMsg = "Saving... অনুগ্রহ করে অপেক্ষা করুন") {
+      if (isBusy) return;
+      setLoading(true, loadMsg);
+      try {
+        await fn();
+        setLoading(false);
+        toast(successMsg, true);
+      } catch (err) {
+        setLoading(false);
+        toast(err.message || "সমস্যা হয়েছে!", false);
+      }
+    }
 
     function renderPermCheckboxes(cid, cur = {}) {
       document.getElementById(cid).innerHTML = PERMS.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${p.key}" ${cur[p.key]!==false?"checked":""} class="perm-cb w-4 h-4 accent-blue-600" /><span>${p.label}</span></label>`).join("");
@@ -338,16 +394,12 @@
     window.toggleAllPerms = (cid, val) => document.querySelectorAll(`#${cid} .perm-cb`).forEach(cb => cb.checked = val);
     function readPermsFrom(cid) { const obj = {}; document.querySelectorAll(`#${cid} .perm-cb`).forEach(cb => obj[cb.value] = cb.checked); return obj; }
 
-    function toast(msg, ok = true) {
-      const el = document.getElementById("toast-msg"); el.textContent = msg;
-      el.className = ok ? "px-4 py-3 rounded-xl font-semibold text-xs border bg-emerald-500/15 border-emerald-500/30 text-emerald-300" : "px-4 py-3 rounded-xl font-semibold text-xs border bg-red-500/15 border-red-500/30 text-red-300";
-      setTimeout(() => el.classList.add("hidden"), 4500);
-    }
-
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault(); const errEl = document.getElementById("login-err"); errEl.classList.add("hidden");
+      setLoading(true, "Logging in...");
       try { await signInWithEmailAndPassword(auth, document.getElementById("login-email").value.trim(), document.getElementById("login-pass").value); }
       catch { errEl.textContent = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে!"; errEl.classList.remove("hidden"); }
+      finally { setLoading(false); }
     });
     document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
 
@@ -367,7 +419,7 @@
         document.getElementById("admin-email-badge").textContent = u.email;
         document.getElementById("login-overlay").classList.add("hidden");
         document.getElementById("admin-app").classList.remove("hidden");
-        await syncAll();
+        await syncAll(false);
       } catch (err) { alert("Admin Error: " + err.message); }
     });
 
@@ -380,7 +432,8 @@
       document.getElementById("sidebar").classList.add("-translate-x-full");
     };
 
-    async function syncAll() {
+    async function syncAll(showNotify = false) {
+      if (showNotify) setLoading(true, "Syncing data...");
       try {
         const [bS, mS, rS, btS, tS, uS] = await Promise.all([
           getDocs(collection(db, "bom_items")),
@@ -399,16 +452,57 @@
 
         document.getElementById("sync-status-badge").textContent = `BOM: ${state.bomItems.length} | Model: ${state.models.length} | Batch: ${state.batches.length}`;
         populateDropdowns(); renderDashboard(); renderMasterReport(); renderEntriesTable(); renderBomList(); renderModelsList(); renderUsersList();
+        if (showNotify) { setLoading(false); toast("Sync Successful! সর্বশেষ ডাটা লোড হয়েছে।", true); }
       } catch (err) {
-        alert("Admin Sync Error: " + err.message);
+        if (showNotify) setLoading(false);
+        toast("Admin Sync Error: " + err.message, false);
       }
     }
     window.syncAll = syncAll;
 
+    // SMART MODEL-BASED BOM FILTERING
+    function getModelTokens(name) {
+      const low = (name || "").trim().toLowerCase();
+      const digits = low.replace(/[^0-9]/g, "");
+      const tokens = [low];
+      if (digits.length >= 3) tokens.push(digits);
+      return tokens.filter(Boolean);
+    }
+
+    function getFilteredBomsForRecipe() {
+      const onlyModel = document.getElementById("rcp-only-model")?.checked;
+      const mId = document.getElementById("rcp-model").value;
+      const mod = state.models.find(m => m.id === mId);
+      if (!onlyModel || !mod) return state.bomItems;
+
+      const selectedName = mod.modelName;
+      const myTokens = getModelTokens(selectedName);
+
+      // 1) Strictly matched by explicit modelName or model code/digits in code/name
+      const strictMatched = state.bomItems.filter(b => {
+        if (b.modelName) {
+          return b.modelName === "__COMMON__" || b.modelName.toLowerCase() === selectedName.toLowerCase();
+        }
+        const txt = `${b.code || ""} ${b.name || ""}`.toLowerCase();
+        return myTokens.some(tk => txt.includes(tk));
+      });
+
+      if (strictMatched.length > 0) return strictMatched;
+
+      // 2) Fallback: exclude BOMs belonging to OTHER models
+      const otherModels = state.models.filter(m => m.modelName.toLowerCase() !== selectedName.toLowerCase());
+      return state.bomItems.filter(b => {
+        if (b.modelName && b.modelName !== "__COMMON__") return false;
+        const txt = `${b.code || ""} ${b.name || ""}`.toLowerCase();
+        return !otherModels.some(om => getModelTokens(om.modelName).some(tk => txt.includes(tk)));
+      });
+    }
+
     function fillRecipeBomSelect(q = "") {
       const el = document.getElementById("rcp-bom"), s = q.trim().toLowerCase(), prev = el.value;
-      const items = state.bomItems.filter(b => !s || `${b.code} ${b.name}`.toLowerCase().includes(s));
-      el.innerHTML = '<option value="">-- Select BOM --</option><option value="__ALL__">ALL BOMs (সবগুলো যোগ করুন)</option>' + items.map(b => `<option value="${b.id}">${b.code} - ${b.name}</option>`).join("");
+      const baseList = getFilteredBomsForRecipe();
+      const items = baseList.filter(b => !s || `${b.code} ${b.name}`.toLowerCase().includes(s));
+      el.innerHTML = '<option value="">-- Select BOM --</option><option value="__ALL__">ALL Filtered BOMs (' + items.length + ' টি)</option>' + items.map(b => `<option value="${b.id}">${b.code} - ${b.name}</option>`).join("");
       if (items.some(i => i.id === prev)) el.value = prev; else if (s && items.length === 1) el.value = items[0].id;
     }
     window.fillRecipeBomSelect = fillRecipeBomSelect;
@@ -418,7 +512,13 @@
       const modAll = '<option value="">All Models</option>' + uniqMods.map(n => `<option value="${n}">${n}</option>`).join("");
       document.getElementById("mr-model").innerHTML = modAll;
       document.getElementById("tx-model").innerHTML = modAll;
+      document.getElementById("bom-filter-model").innerHTML = modAll;
+      document.getElementById("bom-model").innerHTML = '<option value="">Auto Detect (নাম অনুযায়ী)</option><option value="__COMMON__">Common (সব মডেলের জন্য)</option>' + uniqMods.map(n => `<option value="${n}">${n}</option>`).join("");
+
+      const prevRcpM = document.getElementById("rcp-model").value;
       document.getElementById("rcp-model").innerHTML = '<option value="">-- Select Model --</option>' + state.models.map(m => `<option value="${m.id}">${m.modelName}</option>`).join("");
+      if (state.models.some(m => m.id === prevRcpM)) document.getElementById("rcp-model").value = prevRcpM;
+
       fillRecipeBomSelect(document.getElementById("rcp-bom-search")?.value || "");
       onMrModelChange();
     }
@@ -516,11 +616,16 @@
     window.closeEditModal = () => document.getElementById("edit-modal").classList.add("hidden");
     document.getElementById("edit-tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      try { await applyTxAdjustment(document.getElementById("etx-id").value, "edit", { newDate: document.getElementById("etx-date").value, newQty: Number(document.getElementById("etx-qty").value), newNote: document.getElementById("etx-note").value.trim() }); closeEditModal(); toast("আপডেট ও স্টক অ্যাডজাস্ট হয়েছে!"); await syncAll(); } catch (err) { toast(err.message, false); }
+      await runWithLoader(async () => {
+        await applyTxAdjustment(document.getElementById("etx-id").value, "edit", { newDate: document.getElementById("etx-date").value, newQty: Number(document.getElementById("etx-qty").value), newNote: document.getElementById("etx-note").value.trim() });
+        closeEditModal(); await syncAll(false);
+      }, "Update Successful! এন্ট্রি আপডেট ও স্টক অ্যাডজাস্ট হয়েছে।");
     });
     window.deleteTx = async (id) => {
       if (!confirm("ডিলিট করলে স্টক অটো রিভার্স হবে। নিশ্চিত?")) return;
-      try { await applyTxAdjustment(id, "delete"); toast("ডিলিট ও স্টক রিভার্স হয়েছে!"); await syncAll(); } catch (err) { toast(err.message, false); }
+      await runWithLoader(async () => {
+        await applyTxAdjustment(id, "delete"); await syncAll(false);
+      }, "Update Successful! এন্ট্রি ডিলিট ও স্টক রিভার্স হয়েছে।", "Deleting...");
     };
 
     async function applyTxAdjustment(txId, mode, editData = {}) {
@@ -564,54 +669,86 @@
 
     // BOM CRUD
     document.getElementById("bom-form").addEventListener("submit", async (e) => {
-      e.preventDefault(); const id = document.getElementById("bom-id").value, code = document.getElementById("bom-code").value.trim(), name = document.getElementById("bom-name").value.trim(), unit = document.getElementById("bom-unit").value.trim(), minAlert = Number(document.getElementById("bom-min").value);
-      if (id) await updateDoc(doc(db, "bom_items", id), { code, name, unit, minAlert });
-      else await addDoc(collection(db, "bom_items"), { code, name, unit, minAlert, goodStock: 0, faultyStock: 0, wastageQty: 0, serviceSentQty: 0, createdAt: serverTimestamp() });
-      resetBomForm(); toast("BOM সেভ হয়েছে!"); await syncAll();
+      e.preventDefault();
+      const id = document.getElementById("bom-id").value, code = document.getElementById("bom-code").value.trim(), name = document.getElementById("bom-name").value.trim(), modelName = document.getElementById("bom-model").value, unit = document.getElementById("bom-unit").value.trim(), minAlert = Number(document.getElementById("bom-min").value);
+      await runWithLoader(async () => {
+        if (id) await updateDoc(doc(db, "bom_items", id), { code, name, modelName, unit, minAlert });
+        else await addDoc(collection(db, "bom_items"), { code, name, modelName, unit, minAlert, goodStock: 0, faultyStock: 0, wastageQty: 0, serviceSentQty: 0, createdAt: serverTimestamp() });
+        resetBomForm(); await syncAll(false);
+      }, "Update Successful! BOM সেভ হয়েছে।");
     });
     window.resetBomForm = () => { document.getElementById("bom-form").reset(); document.getElementById("bom-id").value=""; document.getElementById("bom-unit").value="Pcs"; document.getElementById("bom-min").value=50; document.getElementById("bom-cancel-btn").classList.add("hidden"); };
-    window.editBom = (id) => { const b = state.bomItems.find(x=>x.id===id); if(!b)return; document.getElementById("bom-id").value=b.id; document.getElementById("bom-code").value=b.code; document.getElementById("bom-name").value=b.name; document.getElementById("bom-unit").value=b.unit; document.getElementById("bom-min").value=b.minAlert||0; document.getElementById("bom-cancel-btn").classList.remove("hidden"); };
-    window.deleteBom = async (id) => { if(confirm("BOM ডিলিট করবেন?")) { await deleteDoc(doc(db,"bom_items",id)); await syncAll(); } };
-    function renderBomList() { document.getElementById("bom-list-tbody").innerHTML = state.bomItems.map(b => `<tr><td class="p-2.5">${b.code}</td><td class="p-2.5">${b.name}</td><td class="p-2.5">${b.unit}</td><td class="p-2.5 font-bold text-blue-400">${b.goodStock||0}</td><td class="p-2.5 text-amber-400">${b.faultyStock||0}</td><td class="p-2.5 text-red-400">${b.wastageQty||0}</td><td class="p-2.5">${b.minAlert||0}</td><td class="p-2.5 text-right space-x-2"><button onclick="editBom('${b.id}')" class="text-blue-400">Edit</button><button onclick="deleteBom('${b.id}')" class="text-red-400">Del</button></td></tr>`).join(""); }
-    window.downloadBomTemplate = () => { const ws = XLSX.utils.json_to_sheet([{code:"PCBA-01",name:"Main PCBA",unit:"Pcs",minAlert:50,initialQty:1000}]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"BOM"); XLSX.writeFile(wb,"BOM_Master_Template.xlsx"); };
+    window.editBom = (id) => { const b = state.bomItems.find(x=>x.id===id); if(!b)return; document.getElementById("bom-id").value=b.id; document.getElementById("bom-code").value=b.code; document.getElementById("bom-name").value=b.name; document.getElementById("bom-model").value=b.modelName||""; document.getElementById("bom-unit").value=b.unit; document.getElementById("bom-min").value=b.minAlert||0; document.getElementById("bom-cancel-btn").classList.remove("hidden"); };
+    window.deleteBom = async (id) => {
+      if (!confirm("BOM ডিলিট করবেন?")) return;
+      await runWithLoader(async () => { await deleteDoc(doc(db,"bom_items",id)); await syncAll(false); }, "Update Successful! BOM ডিলিট হয়েছে।", "Deleting...");
+    };
+    function renderBomList() {
+      const mF = document.getElementById("bom-filter-model")?.value || "", q = (document.getElementById("bom-filter-q")?.value || "").trim().toLowerCase();
+      const list = state.bomItems.filter(b => {
+        if (mF) {
+          const tokens = getModelTokens(mF), txt = `${b.code||""} ${b.name||""}`.toLowerCase();
+          if (b.modelName ? b.modelName !== mF : !tokens.some(t => txt.includes(t))) return false;
+        }
+        if (q && !`${b.code} ${b.name}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("bom-list-tbody").innerHTML = list.map(b => `<tr><td class="p-2.5">${b.code}</td><td class="p-2.5">${b.name}</td><td class="p-2.5 text-slate-400">${b.modelName === "__COMMON__" ? "Common" : (b.modelName || "Auto")}</td><td class="p-2.5">${b.unit}</td><td class="p-2.5 font-bold text-blue-400">${b.goodStock||0}</td><td class="p-2.5 text-amber-400">${b.faultyStock||0}</td><td class="p-2.5 text-red-400">${b.wastageQty||0}</td><td class="p-2.5">${b.minAlert||0}</td><td class="p-2.5 text-right space-x-2"><button onclick="editBom('${b.id}')" class="text-blue-400">Edit</button><button onclick="deleteBom('${b.id}')" class="text-red-400">Del</button></td></tr>`).join("");
+    }
+    window.renderBomList = renderBomList;
+    window.downloadBomTemplate = () => { const ws = XLSX.utils.json_to_sheet([{code:"2407-PCBA",name:"2407 Main PCBA",modelName:"R2407",unit:"Pcs",minAlert:50,initialQty:1000}]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"BOM"); XLSX.writeFile(wb,"BOM_Master_Template.xlsx"); };
     window.uploadBulkBom = async () => {
       const f = document.getElementById("bulk-bom-file").files[0]; if(!f) return toast("ফাইল দিন",false);
-      const wb = XLSX.read(await f.arrayBuffer()); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]); let c=0;
-      for(const r of rows){ const code=String(r.code||"").trim(), name=String(r.name||"").trim(); if(!code||!name||state.bomItems.some(b=>b.code.toLowerCase()===code.toLowerCase())) continue; const iq=Number(r.initialQty||0); const ref=await addDoc(collection(db,"bom_items"),{code,name,unit:String(r.unit||"Pcs"),minAlert:Number(r.minAlert||0),goodStock:iq,faultyStock:0,wastageQty:0,serviceSentQty:0,createdAt:serverTimestamp()}); if(iq>0) await addDoc(collection(db,"transactions"),{date:new Date().toISOString().split("T")[0],type:"BOM_RECEIVE",bomId:ref.id,bomCode:code,bomName:name,qty:iq,note:"Bulk Upload",userEmail:state.user.email,userName:state.user.name,createdAt:serverTimestamp()}); c++; }
-      document.getElementById("bulk-bom-file").value=""; toast(`${c} টি BOM আপলোড হয়েছে!`); await syncAll();
+      let c=0;
+      await runWithLoader(async () => {
+        const wb = XLSX.read(await f.arrayBuffer()); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        for(const r of rows){ const code=String(r.code||"").trim(), name=String(r.name||"").trim(); if(!code||!name||state.bomItems.some(b=>b.code.toLowerCase()===code.toLowerCase())) continue; const iq=Number(r.initialQty||0), modelName=String(r.modelName||"").trim(); const ref=await addDoc(collection(db,"bom_items"),{code,name,modelName,unit:String(r.unit||"Pcs"),minAlert:Number(r.minAlert||0),goodStock:iq,faultyStock:0,wastageQty:0,serviceSentQty:0,createdAt:serverTimestamp()}); if(iq>0) await addDoc(collection(db,"transactions"),{date:new Date().toISOString().split("T")[0],type:"BOM_RECEIVE",bomId:ref.id,bomCode:code,bomName:name,qty:iq,note:"Bulk Upload",userEmail:state.user.email,userName:state.user.name,createdAt:serverTimestamp()}); c++; }
+        document.getElementById("bulk-bom-file").value=""; await syncAll(false);
+      }, `Update Successful! ${c} টি BOM আপলোড হয়েছে।`, "Uploading...");
     };
 
-    // MODEL & RECIPE (WITH ADD ALL BOMs + EDITABLE USAGE QTY)
+    // MODEL & RECIPE (STRICTLY FILTERED BY SELECTED MODEL)
     document.getElementById("model-form").addEventListener("submit", async (e) => {
       e.preventDefault(); const id = document.getElementById("mod-id").value, modelName = document.getElementById("mod-name").value.trim(), colors = document.getElementById("mod-colors").value.split(",").map(x => x.trim()).filter(Boolean);
-      if (id) await updateDoc(doc(db, "models", id), { modelName, colors });
-      else {
-        const existing = state.models.find(m => m.modelName.toLowerCase() === modelName.toLowerCase());
-        if (existing) await updateDoc(doc(db, "models", existing.id), { colors: [...new Set([...(existing.colors || []), ...colors])] });
-        else await addDoc(collection(db, "models"), { modelName, colors, createdAt: serverTimestamp() });
-      }
-      resetModelForm(); toast("মডেল ও কালার সেভ হয়েছে!"); await syncAll();
+      await runWithLoader(async () => {
+        if (id) await updateDoc(doc(db, "models", id), { modelName, colors });
+        else {
+          const existing = state.models.find(m => m.modelName.toLowerCase() === modelName.toLowerCase());
+          if (existing) await updateDoc(doc(db, "models", existing.id), { colors: [...new Set([...(existing.colors || []), ...colors])] });
+          else await addDoc(collection(db, "models"), { modelName, colors, createdAt: serverTimestamp() });
+        }
+        resetModelForm(); await syncAll(false);
+      }, "Update Successful! মডেল ও কালার সেভ হয়েছে।");
     });
     window.resetModelForm = () => { document.getElementById("model-form").reset(); document.getElementById("mod-id").value=""; document.getElementById("mod-cancel-btn").classList.add("hidden"); };
     window.editModel = (id) => { const m=state.models.find(x=>x.id===id); if(!m)return; document.getElementById("mod-id").value=m.id; document.getElementById("mod-name").value=m.modelName; document.getElementById("mod-colors").value=(m.colors||[]).join(", "); document.getElementById("mod-cancel-btn").classList.remove("hidden"); };
-    window.deleteModel = async (id) => { if(confirm("ডিলিট করবেন?")) { await deleteDoc(doc(db,"models",id)); await syncAll(); } };
+    window.deleteModel = async (id) => { if(confirm("ডিলিট করবেন?")) { await runWithLoader(async () => { await deleteDoc(doc(db,"models",id)); await syncAll(false); }, "Update Successful! মডেল ডিলিট হয়েছে।", "Deleting..."); } };
     function renderModelsList() { document.getElementById("models-list-tbody").innerHTML = state.models.map(m => `<tr><td class="py-2 font-semibold">${m.modelName}</td><td>${(m.colors||[]).join(", ")}</td><td class="text-right space-x-2"><button onclick="editModel('${m.id}')" class="text-blue-400">Edit</button><button onclick="deleteModel('${m.id}')" class="text-red-400">Del</button></td></tr>`).join(""); }
 
-    window.onRecipeModelChange = () => { const m=state.models.find(x=>x.id===document.getElementById("rcp-model").value); const o=m?m.colors.map(c=>`<option value="${c}">${c}</option>`).join(""):""; document.getElementById("rcp-color").innerHTML=o; document.getElementById("rcp-copy-color").innerHTML=o; loadRecipeItems(); };
+    window.onRecipeModelChange = () => {
+      const m = state.models.find(x => x.id === document.getElementById("rcp-model").value);
+      const o = m ? m.colors.map(c => `<option value="${c}">${c}</option>`).join("") : "";
+      document.getElementById("rcp-color").innerHTML = o;
+      document.getElementById("rcp-copy-color").innerHTML = o;
+      fillRecipeBomSelect(document.getElementById("rcp-bom-search")?.value || "");
+      loadRecipeItems();
+    };
     window.loadRecipeItems = () => { const r=state.recipes.find(x=>x.id===`${document.getElementById("rcp-model").value}_${document.getElementById("rcp-color").value}`); currentRecipe=r?JSON.parse(JSON.stringify(r.items||[])):[]; renderRecipeTable(); };
-    window.copyRecipeFromColor = () => { const r=state.recipes.find(x=>x.id===`${document.getElementById("rcp-model").value}_${document.getElementById("rcp-copy-color").value}`); if(!r)return toast("রেসিপি নেই",false); currentRecipe=JSON.parse(JSON.stringify(r.items||[])); renderRecipeTable(); toast("কপি হয়েছে — Save করুন!"); };
+    window.copyRecipeFromColor = () => { const r=state.recipes.find(x=>x.id===`${document.getElementById("rcp-model").value}_${document.getElementById("rcp-copy-color").value}`); if(!r)return toast("রেসিপি নেই",false); currentRecipe=JSON.parse(JSON.stringify(r.items||[])); renderRecipeTable(); toast("কপি হয়েছে — এখন Save বাটনে ক্লিক করুন!"); };
 
     window.addAllBomsToRecipe = () => {
+      if (!document.getElementById("rcp-model").value) return toast("আগে Model সিলেক্ট করুন!", false);
       const defQty = Math.max(1, Number(document.getElementById("rcp-qty").value || 1));
+      const allowedList = getFilteredBomsForRecipe();
       let added = 0;
-      for (const bom of state.bomItems) {
+      for (const bom of allowedList) {
         if (!currentRecipe.some(x => x.bomId === bom.id)) {
           currentRecipe.push({ bomId: bom.id, bomCode: bom.code, bomName: bom.name, usageQty: defQty });
           added++;
         }
       }
       renderRecipeTable();
-      toast(added > 0 ? `${added} টি BOM যোগ হয়েছে — প্রয়োজন অনুযায়ী Qty এডিট/Remove করে Save করুন!` : "সব BOM আগেই যোগ করা আছে।");
+      toast(added > 0 ? `${added} টি BOM যোগ হয়েছে — Qty এডিট/Remove করে Save করুন!` : "এই মডেলের সব BOM আগেই যোগ করা আছে।");
     };
 
     window.addRecipeItem = () => {
@@ -624,16 +761,10 @@
       else currentRecipe.push({ bomId: bid, bomCode: bom.code, bomName: bom.name, usageQty: qty });
       renderRecipeTable();
     };
-    window.updateRecipeQty = (idx, val) => {
-      const q = Number(val);
-      if (currentRecipe[idx]) currentRecipe[idx].usageQty = q > 0 ? q : 1;
-    };
+    window.updateRecipeQty = (idx, val) => { const q = Number(val); if (currentRecipe[idx]) currentRecipe[idx].usageQty = q > 0 ? q : 1; };
     window.removeRecipeItem = (i) => { currentRecipe.splice(i, 1); renderRecipeTable(); };
     window.clearRecipeItems = () => { if (confirm("তালিকার সব BOM মুছবেন?")) { currentRecipe = []; renderRecipeTable(); } };
-    window.filterRecipeTable = (q) => {
-      const s = q.trim().toLowerCase();
-      document.querySelectorAll("#rcp-tbody tr").forEach(tr => tr.classList.toggle("hidden", s && !(tr.dataset.text || "").toLowerCase().includes(s)));
-    };
+    window.filterRecipeTable = (q) => { const s = q.trim().toLowerCase(); document.querySelectorAll("#rcp-tbody tr").forEach(tr => tr.classList.toggle("hidden", s && !(tr.dataset.text || "").toLowerCase().includes(s))); };
     function renderRecipeTable() {
       document.getElementById("rcp-count").textContent = currentRecipe.length;
       document.getElementById("rcp-tbody").innerHTML = currentRecipe.length ? currentRecipe.map((it, i) => `
@@ -649,19 +780,20 @@
       const mId = document.getElementById("rcp-model").value, col = document.getElementById("rcp-color").value, mod = state.models.find(m => m.id === mId);
       if (!mod || !col) return toast("Model ও Color সিলেক্ট করুন", false);
       const cleanItems = currentRecipe.map(it => ({ ...it, usageQty: Math.max(1, Number(it.usageQty || 1)) }));
-      await setDoc(doc(db, "bom_recipes", `${mId}_${col}`), { modelId: mId, modelName: mod.modelName, color: col, items: cleanItems, updatedAt: serverTimestamp() });
-      toast(`${mod.modelName} (${col}) রেসিপি (${cleanItems.length} টি BOM) সেভ হয়েছে!`);
-      await syncAll();
+      await runWithLoader(async () => {
+        await setDoc(doc(db, "bom_recipes", `${mId}_${col}`), { modelId: mId, modelName: mod.modelName, color: col, items: cleanItems, updatedAt: serverTimestamp() });
+        await syncAll(false);
+      }, `Update Successful! ${mod.modelName} (${col}) রেসিপি সেভ হয়েছে।`);
     };
 
     // USER & PERMISSIONS
     document.getElementById("user-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      try {
+      await runWithLoader(async () => {
         const cred = await createUserWithEmailAndPassword(secondaryAuth, document.getElementById("usr-email").value.trim(), document.getElementById("usr-pass").value);
         await setDoc(doc(db, "users", cred.user.uid), { name: document.getElementById("usr-name").value.trim(), email: document.getElementById("usr-email").value.trim(), role: document.getElementById("usr-role").value, permissions: readPermsFrom("usr-perms"), active: true, createdAt: serverTimestamp() });
-        await secondaryAuth.signOut(); e.target.reset(); renderPermCheckboxes("usr-perms", {}); toast("ইউজার ও Access Permission তৈরি হয়েছে!"); await syncAll();
-      } catch (err) { toast(err.message, false); }
+        await secondaryAuth.signOut(); e.target.reset(); renderPermCheckboxes("usr-perms", {}); await syncAll(false);
+      }, "Update Successful! নতুন ইউজার তৈরি হয়েছে।");
     });
     function renderUsersList() {
       document.getElementById("users-list-tbody").innerHTML = state.users.map(u => {
@@ -671,9 +803,14 @@
     }
     window.openPermModal = (uid) => { const u = state.users.find(x => x.id === uid); if (!u) return; document.getElementById("pm-uid").value = u.id; document.getElementById("pm-user-info").textContent = `${u.name} (${u.email})`; renderPermCheckboxes("pm-perms-box", u.permissions || {}); document.getElementById("perm-modal").classList.remove("hidden"); };
     window.closePermModal = () => document.getElementById("perm-modal").classList.add("hidden");
-    window.saveUserPerms = async () => { await updateDoc(doc(db, "users", document.getElementById("pm-uid").value), { permissions: readPermsFrom("pm-perms-box") }); closePermModal(); toast("User Access আপডেট হয়েছে!"); await syncAll(); };
-    window.toggleUserActive = async (id, active) => { await updateDoc(doc(db, "users", id), { active }); await syncAll(); };
-    window.toggleUserRole = async (id, role) => { await updateDoc(doc(db, "users", id), { role }); await syncAll(); };
+    window.saveUserPerms = async () => {
+      await runWithLoader(async () => {
+        await updateDoc(doc(db, "users", document.getElementById("pm-uid").value), { permissions: readPermsFrom("pm-perms-box") });
+        closePermModal(); await syncAll(false);
+      }, "Update Successful! ইউজারের Access আপডেট হয়েছে।");
+    };
+    window.toggleUserActive = async (id, active) => { await runWithLoader(async () => { await updateDoc(doc(db, "users", id), { active }); await syncAll(false); }, "Update Successful!"); };
+    window.toggleUserRole = async (id, role) => { await runWithLoader(async () => { await updateDoc(doc(db, "users", id), { role }); await syncAll(false); }, "Update Successful!"); };
   </script>
 </body>
 </html>
