@@ -74,6 +74,7 @@
         <button onclick="switchTab('tab-entries', this)" class="tab-btn w-full text-left text-slate-300 hover:bg-slate-800 px-3.5 py-2.5 rounded-xl font-semibold flex items-center gap-2.5"><i class="fa-solid fa-pen-to-square w-4"></i> All Entries (Edit/Del)</button>
 
         <div class="text-[10px] font-bold uppercase text-slate-500 px-3 pt-4 pb-1">Admin Setup</div>
+        <button onclick="switchTab('tab-targets', this)" class="tab-btn w-full text-left text-slate-300 hover:bg-slate-800 px-3.5 py-2.5 rounded-xl font-semibold flex items-center gap-2.5"><i class="fa-solid fa-bullseye text-emerald-400 w-4"></i> Color-wise Targets</button>
         <button onclick="switchTab('tab-bom', this)" class="tab-btn w-full text-left text-slate-300 hover:bg-slate-800 px-3.5 py-2.5 rounded-xl font-semibold flex items-center gap-2.5"><i class="fa-solid fa-boxes-stacked w-4"></i> BOM Master & Upload</button>
         <button onclick="switchTab('tab-models', this)" class="tab-btn w-full text-left text-slate-300 hover:bg-slate-800 px-3.5 py-2.5 rounded-xl font-semibold flex items-center gap-2.5"><i class="fa-solid fa-diagram-project w-4"></i> Model, Color & Recipe</button>
         <button onclick="switchTab('tab-users', this)" class="tab-btn w-full text-left text-slate-300 hover:bg-slate-800 px-3.5 py-2.5 rounded-xl font-semibold flex items-center gap-2.5"><i class="fa-solid fa-users w-4"></i> User & Access Control</button>
@@ -87,7 +88,7 @@
 
       <main class="flex-1 p-5 overflow-x-hidden space-y-5">
 
-        <!-- 1. DASHBOARD -->
+        <!-- 1. DASHBOARD (WITH COLOR TARGET vs ACHIEVEMENT & FAILURE % HIGHLIGHT BOARD) -->
         <section id="tab-dashboard" class="tab-view space-y-5">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl"><div class="text-[11px] text-slate-400">Good BOM Stock</div><div id="st-good" class="text-2xl font-black text-blue-400 mt-1">0</div></div>
@@ -99,10 +100,30 @@
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl"><div class="text-[11px] text-slate-400">True Production WIP</div><div id="st-wip" class="text-2xl font-black text-cyan-400 mt-1">0</div></div>
             <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl"><div class="text-[11px] text-slate-400">Net Packing Sent</div><div id="st-pack" class="text-2xl font-black text-indigo-400 mt-1">0</div></div>
           </div>
+
+          <!-- COLOR-WISE TARGET, ACHIEVEMENT & ONE-BY-ONE FAILURE HIGHLIGHT BOARD -->
+          <div class="bg-slate-900 border border-rose-500/30 rounded-2xl p-4 space-y-3 overflow-x-auto">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+              <h3 class="font-bold text-white"><i class="fa-solid fa-bullseye text-emerald-400 mr-1.5"></i>Color-wise Target, Fail % & Failure Reasons (One-by-One Highlight)</h3>
+              <select id="dash-tf-model" onchange="renderTargetFailBoard()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs"><option value="">All Models</option></select>
+            </div>
+            <table class="w-full text-left text-xs whitespace-nowrap">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="p-2.5">Model</th><th class="p-2.5">Color</th><th class="p-2.5">Target</th><th class="p-2.5">Dispatched</th>
+                  <th class="p-2.5">Target Left</th><th class="p-2.5 text-emerald-400">Good SFG (%)</th><th class="p-2.5 text-rose-400">Failed (Fail %)</th>
+                  <th class="p-2.5 text-amber-400">কী কী ফেল করছে (One-by-One Highlight)</th>
+                </tr>
+              </thead>
+              <tbody id="dash-target-fail-tbody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"><h3 class="font-bold text-blue-400"><i class="fa-solid fa-chart-bar mr-1.5"></i>Model-wise Production & SFG Graph</h3><div id="dash-model-bars" class="space-y-3"></div></div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-amber-400 mb-3"><i class="fa-solid fa-bug mr-1.5"></i>Recent Bad SFG Alerts (With Note)</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model/Batch</th><th>From</th><th>Qty</th><th>Note</th></tr></thead><tbody id="dash-badsfg-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
           </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-rose-400 mb-3"><i class="fa-solid fa-bell mr-1.5"></i>Low Stock BOM Alert (<span id="st-lowcnt">0</span>)</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Code</th><th>Name</th><th>Good</th><th>Min</th></tr></thead><tbody id="dash-low-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><h3 class="font-bold text-emerald-400 mb-3"><i class="fa-solid fa-layer-group mr-1.5"></i>Active Batches</h3><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2">Model - Color</th><th>Batch</th><th>True WIP</th><th>Bad SFG</th><th>Good SFG</th></tr></thead><tbody id="dash-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div></div>
@@ -110,7 +131,7 @@
           </div>
         </section>
 
-        <!-- 2. MASTER REPORT (WITH NET PROD ISSUE & TRUE WIP) -->
+        <!-- 2. MASTER REPORT -->
         <section id="tab-master-report" class="tab-view hidden space-y-5">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 md:grid-cols-7 gap-2.5 items-end">
             <div><label class="text-[11px] text-slate-400 block mb-1">From Date</label><input type="date" id="mr-from" onchange="renderMasterReport()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs" /></div>
@@ -121,7 +142,7 @@
             <div><label class="text-[11px] text-slate-400 block mb-1">BOM Search</label><input type="text" id="mr-bom" oninput="renderMasterReport()" placeholder="BOM..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs" /></div>
             <button onclick="exportMasterExcel()" class="bg-emerald-600 hover:bg-emerald-700 py-1.5 rounded-lg text-xs font-bold"><i class="fa-solid fa-file-excel mr-1"></i>Export</button>
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto"><h3 class="font-bold text-blue-400 mb-3">Model & Batch Summary (True BOM-Limited WIP)</h3><table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2">Model</th><th class="p-2">Batch</th><th class="p-2">Color</th><th class="p-2">Gross Disp</th><th class="p-2">Max SFG Possible</th><th class="p-2">SFG Made</th><th class="p-2 text-cyan-400">True WIP</th><th class="p-2">Packing</th><th class="p-2">Bad SFG</th><th class="p-2">Good SFG Hand</th></tr></thead><tbody id="mr-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto"><h3 class="font-bold text-blue-400 mb-3">Model & Batch Summary</h3><table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2">Model</th><th class="p-2">Batch</th><th class="p-2">Color</th><th class="p-2">Gross Disp</th><th class="p-2">Max SFG Possible</th><th class="p-2">SFG Made</th><th class="p-2 text-cyan-400">True WIP</th><th class="p-2">Packing</th><th class="p-2">Bad SFG</th><th class="p-2">Good SFG Hand</th></tr></thead><tbody id="mr-batch-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
             <h3 class="font-bold mb-3">Master BOM Report (Gross Issue, Return, Net Issue ও কার কাছে পাবো)</h3>
             <table id="mr-bom-table" class="w-full text-left text-xs whitespace-nowrap">
@@ -150,15 +171,36 @@
             <div><label class="text-[11px] text-slate-400 block mb-1">Search</label><input type="text" id="tx-search" oninput="renderEntriesTable()" placeholder="Batch / BOM / Note..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs" /></div>
             <button onclick="renderEntriesTable()" class="bg-blue-600 hover:bg-blue-700 py-1.5 rounded-lg text-xs font-bold">Filter</button>
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
-            <table class="w-full text-left text-xs whitespace-nowrap">
-              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2.5">Date</th><th class="p-2.5">Type</th><th class="p-2.5">Model / Color / Batch</th><th class="p-2.5">BOM / Details / Note</th><th class="p-2.5">Qty</th><th class="p-2.5">User</th><th class="p-2.5 text-right">Admin</th></tr></thead>
-              <tbody id="tx-tbody" class="divide-y divide-slate-800/60"></tbody>
-            </table>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto"><table class="w-full text-left text-xs whitespace-nowrap"><thead class="bg-slate-950 text-slate-400 border-b border-slate-800"><tr><th class="p-2.5">Date</th><th class="p-2.5">Type</th><th class="p-2.5">Model / Color / Batch</th><th class="p-2.5">BOM / Details / Note</th><th class="p-2.5">Qty</th><th class="p-2.5">User</th><th class="p-2.5 text-right">Admin</th></tr></thead><tbody id="tx-tbody" class="divide-y divide-slate-800/60"></tbody></table></div>
+        </section>
+
+        <!-- 4. NEW: COLOR-WISE TARGET SETUP -->
+        <section id="tab-targets" class="tab-view hidden space-y-5">
+          <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+              <div>
+                <h3 class="font-bold text-emerald-400 text-base"><i class="fa-solid fa-bullseye mr-1.5"></i>Color-wise Production Target Setup</h3>
+                <p class="text-xs text-slate-400">প্রতিটি মডেল ও কালারের Target Qty সেট করুন (যেমন: 2000)। এই টার্গেটের বাইরে প্রোডাকশন ডিসপ্যাচ নিতে পারবে না!</p>
+              </div>
+              <button type="button" onclick="saveAllColorTargets()" class="bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 rounded-xl font-bold text-xs">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Save All Targets
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="p-2.5">Model</th><th class="p-2.5">Color</th><th class="p-2.5 w-40">Target Qty (0 = No Limit)</th>
+                    <th class="p-2.5">Already Dispatched (Net)</th><th class="p-2.5">Target Remaining</th><th class="p-2.5">Good SFG Made</th>
+                  </tr>
+                </thead>
+                <tbody id="targets-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- 4. BOM MASTER & UPLOAD -->
+        <!-- 5. BOM MASTER & UPLOAD -->
         <section id="tab-bom" class="tab-view hidden space-y-5">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div id="bom-form-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 transition-all">
@@ -179,13 +221,9 @@
                   <div><label class="text-[11px] text-amber-400 block mb-1">Faulty Stock</label><input type="number" id="bom-faulty" value="0" min="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs" /></div>
                   <div><label class="text-[11px] text-red-400 block mb-1">Wastage Qty</label><input type="number" id="bom-wastage" value="0" min="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs" /></div>
                 </div>
-                <div class="flex gap-2">
-                  <button type="submit" id="bom-save-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded-xl font-bold text-xs">Save / Create BOM</button>
-                  <button type="button" id="bom-cancel-btn" onclick="resetBomForm()" class="hidden bg-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Cancel</button>
-                </div>
+                <div class="flex gap-2"><button type="submit" id="bom-save-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded-xl font-bold text-xs">Save / Create BOM</button><button type="button" id="bom-cancel-btn" onclick="resetBomForm()" class="hidden bg-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Cancel</button></div>
               </form>
             </div>
-
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
               <div>
                 <h3 class="font-bold text-emerald-400 mb-1">Bulk BOM Upload (Excel / CSV)</h3>
@@ -222,7 +260,7 @@
           </div>
         </section>
 
-        <!-- 5. MODEL, COLOR & RECIPE -->
+        <!-- 6. MODEL, COLOR & RECIPE -->
         <section id="tab-models" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-4 space-y-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -262,7 +300,7 @@
           </div>
         </section>
 
-        <!-- 6. USER & PERMISSION MANAGEMENT -->
+        <!-- 7. USER & PERMISSION MANAGEMENT -->
         <section id="tab-users" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <h3 class="font-bold text-blue-400 mb-3">Create User & Set Permissions</h3>
@@ -325,15 +363,9 @@
 
     const SUPER_ADMIN_EMAIL = "hasannirob234@gmail.com";
     const PERMS = [
-      { key: "dashboard", label: "Dashboard" },
-      { key: "masterReport", label: "Master Report" },
-      { key: "history", label: "Entry History" },
-      { key: "bomReceive", label: "BOM Receive & Store" },
-      { key: "prodDispatch", label: "Production Dispatch" },
-      { key: "sfgPacking", label: "SFG, Bad SFG & Packing" },
-      { key: "prodReturn", label: "Production Return" },
-      { key: "rework", label: "Rework (BOM)" },
-      { key: "serviceSend", label: "Service Send (BOM)" }
+      { key: "dashboard", label: "Dashboard" }, { key: "masterReport", label: "Master Report" }, { key: "history", label: "Entry History" },
+      { key: "bomReceive", label: "BOM Receive & Store" }, { key: "prodDispatch", label: "Production Dispatch" }, { key: "sfgPacking", label: "SFG, Bad SFG & Packing" },
+      { key: "prodReturn", label: "Production Return" }, { key: "rework", label: "Rework (BOM)" }, { key: "serviceSend", label: "Service Send (BOM)" }
     ];
 
     const firebaseConfig = {
@@ -354,21 +386,14 @@
     const secondaryAuth = getAuth(secondaryApp);
 
     const state = { user: null, bomItems: [], models: [], recipes: [], batches: [], transactions: [], users: [] };
-    let currentRecipe = [];
-    let isBusy = false;
-    let bomEditAllMode = false;
+    let currentRecipe = [], isBusy = false, bomEditAllMode = false;
 
     function findBomItem(it, modelName = "") {
       if (!it) return null;
-      let b = state.bomItems.find(x => x.id === it.bomId);
-      if (b) return b;
+      let b = state.bomItems.find(x => x.id === it.bomId); if (b) return b;
       const mLow = (modelName || "").trim().toLowerCase(), nLow = (it.bomName || "").trim().toLowerCase(), cLow = (it.bomCode || "").trim().toLowerCase();
-      if (mLow) {
-        b = state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow && (x.code || "").trim().toLowerCase() === cLow && (!x.modelName || x.modelName === "__COMMON__" || x.modelName.toLowerCase() === mLow));
-        if (b) return b;
-      }
-      return state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow && (x.code || "").trim().toLowerCase() === cLow)
-          || state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow) || null;
+      if (mLow) { b = state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow && (x.code || "").trim().toLowerCase() === cLow && (!x.modelName || x.modelName === "__COMMON__" || x.modelName.toLowerCase() === mLow)); if (b) return b; }
+      return state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow && (x.code || "").trim().toLowerCase() === cLow) || state.bomItems.find(x => (x.name || "").trim().toLowerCase() === nLow) || null;
     }
 
     function getBatchTrueWip(b) {
@@ -386,11 +411,12 @@
       return minRem === Infinity ? 0 : minRem;
     }
     function getBatchMaxTotalSfg(b) { return b ? (b.sfgReceivedQty || 0) + (b.badSfgFromProd || 0) + getBatchTrueWip(b) : 0; }
-
-    function setLoading(show, text = "Saving... অনুগ্রহ করে অপেক্ষা করুন") {
-      isBusy = show; document.getElementById("loading-text").textContent = text;
-      document.getElementById("loading-overlay").classList.toggle("hidden", !show);
+    function getColorTarget(modelName, color) {
+      const m = state.models.find(x => x.modelName === modelName && x.colorTargets?.[color] !== undefined);
+      return Number(m?.colorTargets?.[color] || 0);
     }
+
+    function setLoading(show, text = "Saving... অনুগ্রহ করে অপেক্ষা করুন") { isBusy = show; document.getElementById("loading-text").textContent = text; document.getElementById("loading-overlay").classList.toggle("hidden", !show); }
     function toast(msg, ok = true) {
       const el = document.getElementById("toast-msg");
       el.innerHTML = ok ? `<i class="fa-solid fa-circle-check text-base"></i><span>${msg}</span>` : `<i class="fa-solid fa-circle-exclamation text-base"></i><span>${msg}</span>`;
@@ -403,9 +429,7 @@
       catch (err) { setLoading(false); toast(err.message || "সমস্যা হয়েছে!", false); }
     }
 
-    function renderPermCheckboxes(cid, cur = {}) {
-      document.getElementById(cid).innerHTML = PERMS.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${p.key}" ${cur[p.key]!==false?"checked":""} class="perm-cb w-4 h-4 accent-blue-600" /><span>${p.label}</span></label>`).join("");
-    }
+    function renderPermCheckboxes(cid, cur = {}) { document.getElementById(cid).innerHTML = PERMS.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${p.key}" ${cur[p.key]!==false?"checked":""} class="perm-cb w-4 h-4 accent-blue-600" /><span>${p.label}</span></label>`).join(""); }
     renderPermCheckboxes("usr-perms", {});
     window.toggleAllPerms = (cid, val) => document.querySelectorAll(`#${cid} .perm-cb`).forEach(cb => cb.checked = val);
     function readPermsFrom(cid) { const obj = {}; document.querySelectorAll(`#${cid} .perm-cb`).forEach(cb => obj[cb.value] = cb.checked); return obj; }
@@ -426,10 +450,7 @@
           await setDoc(uRef, { name: "Super Admin", email: u.email, role: "admin", active: true, permissions: Object.fromEntries(PERMS.map(p => [p.key, true])), createdAt: serverTimestamp() });
           uSnap = await getDoc(uRef);
         }
-        if (!uSnap.exists() || uSnap.data().role !== "admin" || !uSnap.data().active) {
-          alert(`ব্লক হয়েছে!\nEmail: ${u.email}\nRole: ${uSnap.data()?.role}\nActive: ${uSnap.data()?.active}`);
-          await signOut(auth); return;
-        }
+        if (!uSnap.exists() || uSnap.data().role !== "admin" || !uSnap.data().active) { alert(`ব্লক হয়েছে!\nEmail: ${u.email}`); await signOut(auth); return; }
         state.user = { uid: u.uid, ...uSnap.data() };
         document.getElementById("admin-email-badge").textContent = u.email;
         document.getElementById("login-overlay").classList.add("hidden");
@@ -461,7 +482,8 @@
         state.users = uS.docs.map(d => ({ id: d.id, ...d.data() }));
 
         document.getElementById("sync-status-badge").textContent = `BOM: ${state.bomItems.length} | Model: ${state.models.length} | Batch: ${state.batches.length}`;
-        populateDropdowns(); renderDashboard(); renderMasterReport(); renderEntriesTable(); renderBomList(); renderModelsList(); renderUsersList();
+        populateDropdowns(); renderDashboard(); renderTargetFailBoard(); renderTargetsSetupTable();
+        renderMasterReport(); renderEntriesTable(); renderBomList(); renderModelsList(); renderUsersList();
         if (showNotify) { setLoading(false); toast("Sync Successful! সর্বশেষ ডাটা লোড হয়েছে।", true); }
       } catch (err) { if (showNotify) setLoading(false); toast("Admin Sync Error: " + err.message, false); }
     }
@@ -489,7 +511,8 @@
     function populateDropdowns() {
       const uniqMods = [...new Set(state.models.map(m => m.modelName))];
       const modAll = '<option value="">All Models</option>' + uniqMods.map(n => `<option value="${n}">${n}</option>`).join("");
-      document.getElementById("mr-model").innerHTML = modAll; document.getElementById("tx-model").innerHTML = modAll; document.getElementById("bom-filter-model").innerHTML = modAll;
+      document.getElementById("mr-model").innerHTML = modAll; document.getElementById("tx-model").innerHTML = modAll;
+      document.getElementById("bom-filter-model").innerHTML = modAll; document.getElementById("dash-tf-model").innerHTML = modAll;
       document.getElementById("bom-del-model").innerHTML = '<option value="">-- Select Model to Delete BOMs --</option>' + uniqMods.map(n => `<option value="${n}">${n}</option>`).join("");
       document.getElementById("bom-model").innerHTML = '<option value="">Auto Detect (নাম অনুযায়ী)</option><option value="__COMMON__">Common (সব মডেলের জন্য)</option>' + uniqMods.map(n => `<option value="${n}">${n}</option>`).join("");
       const prevRcpM = document.getElementById("rcp-model").value;
@@ -498,16 +521,100 @@
       fillRecipeBomSelect(document.getElementById("rcp-bom-search")?.value || ""); onMrModelChange();
     }
 
+    // COLOR-WISE TARGETS SETUP
+    function renderTargetsSetupTable() {
+      const rows = [];
+      const uniqMods = [...new Set(state.models.map(m => m.modelName))];
+      for (const mName of uniqMods) {
+        const modDocs = state.models.filter(m => m.modelName === mName);
+        const primaryId = modDocs[0]?.id;
+        const colors = [...new Set(modDocs.flatMap(m => m.colors || []))];
+        for (const col of colors) {
+          const target = getColorTarget(mName, col);
+          const cBatches = state.batches.filter(b => b.modelName === mName && b.color === col);
+          const netDisp = cBatches.reduce((a, b) => a + getBatchMaxTotalSfg(b), 0);
+          const goodSfg = cBatches.reduce((a, b) => a + ((b.sfgReceivedQty || 0) + (b.badSfgReturnedGood || 0)), 0);
+          const left = target > 0 ? Math.max(0, target - netDisp) : "Unlimited";
+          rows.push(`<tr>
+            <td class="p-2.5 font-bold">${mName}</td><td class="p-2.5 font-semibold">${col}</td>
+            <td class="p-2"><input type="number" min="0" value="${target}" data-mid="${primaryId}" data-color="${col}" class="tgt-inp w-32 bg-slate-950 border border-emerald-600/50 rounded px-2.5 py-1.5 text-xs font-bold text-emerald-300" /></td>
+            <td class="p-2.5 text-blue-400 font-bold">${netDisp}</td>
+            <td class="p-2.5 font-bold ${target>0 && left===0 ? 'text-red-400' : 'text-amber-400'}">${left}</td>
+            <td class="p-2.5 text-emerald-400 font-bold">${goodSfg}</td>
+          </tr>`);
+        }
+      }
+      document.getElementById("targets-tbody").innerHTML = rows.length ? rows.join("") : `<tr><td colspan="6" class="p-4 text-center text-slate-500">আগে Model ও Color যোগ করুন</td></tr>`;
+    }
+
+    window.saveAllColorTargets = async () => {
+      const updatesByModel = {};
+      document.querySelectorAll(".tgt-inp").forEach(inp => {
+        const mid = inp.dataset.mid, col = inp.dataset.color, val = Math.max(0, Number(inp.value || 0));
+        if (!updatesByModel[mid]) updatesByModel[mid] = {};
+        updatesByModel[mid][col] = val;
+      });
+      await runWithLoader(async () => {
+        await Promise.all(Object.entries(updatesByModel).map(([mid, mapObj]) => updateDoc(doc(db, "models", mid), { colorTargets: mapObj })));
+        await syncAll(false);
+      }, "Update Successful! সব কালারের Target Qty সেভ হয়েছে।");
+    };
+
+    // TARGET vs ACHIEVEMENT & ONE-BY-ONE FAILURE HIGHLIGHT BOARD
+    function renderTargetFailBoard() {
+      const filterM = document.getElementById("dash-tf-model")?.value || "";
+      const uniqMods = [...new Set(state.models.map(m => m.modelName))].filter(m => !filterM || m === filterM);
+      const rows = [];
+      for (const mName of uniqMods) {
+        const colors = [...new Set(state.models.filter(m => m.modelName === mName).flatMap(m => m.colors || []))];
+        for (const col of colors) {
+          const target = getColorTarget(mName, col);
+          const cBatches = state.batches.filter(b => b.modelName === mName && b.color === col);
+          const netDisp = cBatches.reduce((a, b) => a + getBatchMaxTotalSfg(b), 0);
+          const goodSfg = cBatches.reduce((a, b) => a + ((b.sfgReceivedQty || 0) + (b.badSfgReturnedGood || 0)), 0);
+          const badEver = cBatches.reduce((a, b) => a + ((b.badSfgFromProd || 0) + (b.badSfgFromPack || 0)), 0);
+          const sfgPct = target > 0 ? Math.min(100, Math.round((goodSfg / target) * 100)) : (netDisp > 0 ? Math.round((goodSfg / netDisp) * 100) : 0);
+          const failPct = netDisp > 0 ? ((badEver / netDisp) * 100).toFixed(1) : "0.0";
+          const targetLeft = target > 0 ? Math.max(0, target - netDisp) : "-";
+
+          // Collect Failure Reasons One-by-One (Bad SFG Notes + Faulty/Wastage BOMs)
+          const reasonMap = {};
+          state.transactions.filter(t => t.modelName === mName && t.color === col).forEach(t => {
+            if (t.type === "BAD_SFG") {
+              const lbl = `SFG: ${t.note || "Defect"}`;
+              reasonMap[lbl] = (reasonMap[lbl] || 0) + t.qty;
+            } else if ((t.type === "PROD_RETURN" || t.type === "REWORK_RETURN") && (t.returnType === "FAULTY" || t.returnType === "WASTAGE")) {
+              const lbl = `${t.returnType}: ${t.bomName || t.bomCode}`;
+              reasonMap[lbl] = (reasonMap[lbl] || 0) + t.qty;
+            }
+          });
+          const reasonBadges = Object.entries(reasonMap).map(([r, q]) => `<span class="inline-block bg-rose-500/20 border border-rose-500/40 text-rose-200 px-2 py-0.5 rounded-full text-[10px] mr-1 mb-1">${r}: <b>${q}</b></span>`).join("");
+
+          rows.push(`<tr>
+            <td class="p-2.5 font-bold">${mName}</td><td class="p-2.5 font-semibold">${col}</td>
+            <td class="p-2.5 font-bold text-blue-400">${target > 0 ? target : '<span class="text-slate-500">Not Set</span>'}</td>
+            <td class="p-2.5">${netDisp}</td>
+            <td class="p-2.5 font-bold ${target>0 && targetLeft===0 ? 'text-red-400' : 'text-amber-300'}">${targetLeft}</td>
+            <td class="p-2.5 text-emerald-400 font-bold">${goodSfg} (${sfgPct}%)</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold ${Number(failPct) > 0 ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/15 text-emerald-400'}">${badEver} (${failPct}%)</span></td>
+            <td class="p-2.5 whitespace-normal min-w-[240px]">${reasonBadges || '<span class="text-emerald-400 text-[11px]">No Failures</span>'}</td>
+          </tr>`);
+        }
+      }
+      document.getElementById("dash-target-fail-tbody").innerHTML = rows.length ? rows.join("") : `<tr><td colspan="8" class="p-4 text-center text-slate-500">কোনো মডেল/কালার নেই</td></tr>`;
+    }
+    window.renderTargetFailBoard = renderTargetFailBoard;
+
     function renderDashboard() {
-      const sum = fn => state.bomItems.reduce((a, b) => a + fn(b), 0);
-      document.getElementById("st-good").textContent = sum(b => b.goodStock || 0);
-      document.getElementById("st-faulty").textContent = sum(b => b.faultyStock || 0);
-      document.getElementById("st-wastage").textContent = sum(b => b.wastageQty || 0);
-      document.getElementById("st-service").textContent = sum(b => b.serviceSentQty || 0);
-      document.getElementById("st-sfg").textContent = state.batches.reduce((a, b) => a + ((b.sfgReceivedQty||0)+(b.badSfgReturnedGood||0)-(b.packingSentQty||0)), 0);
-      document.getElementById("st-badsfg").textContent = state.batches.reduce((a, b) => a + ((b.badSfgFromProd||0)+(b.badSfgFromPack||0)-(b.badSfgReturnedGood||0)), 0);
-      document.getElementById("st-wip").textContent = state.batches.reduce((a, b) => a + getBatchTrueWip(b), 0);
-      document.getElementById("st-pack").textContent = state.batches.reduce((a, b) => a + ((b.packingSentQty||0)-(b.badSfgFromPack||0)), 0);
+      const sum = fn => state.bomItems.reduce((a,b)=>a+fn(b),0);
+      document.getElementById("st-good").textContent = sum(b=>b.goodStock||0);
+      document.getElementById("st-faulty").textContent = sum(b=>b.faultyStock||0);
+      document.getElementById("st-wastage").textContent = sum(b=>b.wastageQty||0);
+      document.getElementById("st-service").textContent = sum(b=>b.serviceSentQty||0);
+      document.getElementById("st-sfg").textContent = state.batches.reduce((a,b)=>a+((b.sfgReceivedQty||0)+(b.badSfgReturnedGood||0)-(b.packingSentQty||0)),0);
+      document.getElementById("st-badsfg").textContent = state.batches.reduce((a,b)=>a+((b.badSfgFromProd||0)+(b.badSfgFromPack||0)-(b.badSfgReturnedGood||0)),0);
+      document.getElementById("st-wip").textContent = state.batches.reduce((a,b)=>a+getBatchTrueWip(b),0);
+      document.getElementById("st-pack").textContent = state.batches.reduce((a,b)=>a+((b.packingSentQty||0)-(b.badSfgFromPack||0)),0);
 
       const modMap = {};
       state.batches.forEach(b => {
@@ -578,36 +685,23 @@
     }
     window.renderEntriesTable = renderEntriesTable;
 
-    window.openEditTx = (id) => {
-      const tx = state.transactions.find(x => x.id === id); if (!tx) return;
-      document.getElementById("etx-id").value = tx.id; document.getElementById("etx-date").value = tx.date; document.getElementById("etx-qty").value = tx.qty; document.getElementById("etx-note").value = tx.note || "";
-      document.getElementById("etx-info").textContent = `${tx.type} — ${tx.bomName || tx.modelName || ""}`;
-      document.getElementById("edit-modal").classList.remove("hidden");
-    };
+    window.openEditTx = (id) => { const tx = state.transactions.find(x => x.id === id); if (!tx) return; document.getElementById("etx-id").value = tx.id; document.getElementById("etx-date").value = tx.date; document.getElementById("etx-qty").value = tx.qty; document.getElementById("etx-note").value = tx.note || ""; document.getElementById("etx-info").textContent = `${tx.type} — ${tx.bomName || tx.modelName || ""}`; document.getElementById("edit-modal").classList.remove("hidden"); };
     window.closeEditModal = () => document.getElementById("edit-modal").classList.add("hidden");
     document.getElementById("edit-tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await runWithLoader(async () => {
-        await applyTxAdjustment(document.getElementById("etx-id").value, "edit", { newDate: document.getElementById("etx-date").value, newQty: Number(document.getElementById("etx-qty").value), newNote: document.getElementById("etx-note").value.trim() });
-        closeEditModal(); await syncAll(false);
-      }, "Update Successful! এন্ট্রি আপডেট ও স্টক অ্যাডজাস্ট হয়েছে।");
+      await runWithLoader(async () => { await applyTxAdjustment(document.getElementById("etx-id").value, "edit", { newDate: document.getElementById("etx-date").value, newQty: Number(document.getElementById("etx-qty").value), newNote: document.getElementById("etx-note").value.trim() }); closeEditModal(); await syncAll(false); }, "Update Successful! এন্ট্রি আপডেট ও স্টক অ্যাডজাস্ট হয়েছে।");
     });
-    window.deleteTx = async (id) => {
-      if (!confirm("ডিলিট করলে স্টক অটো রিভার্স হবে। নিশ্চিত?")) return;
-      await runWithLoader(async () => { await applyTxAdjustment(id, "delete"); await syncAll(false); }, "Update Successful! এন্ট্রি ডিলিট ও স্টক রিভার্স হয়েছে।", "Deleting...");
-    };
+    window.deleteTx = async (id) => { if (!confirm("ডিলিট করলে স্টক অটো রিভার্স হবে। নিশ্চিত?")) return; await runWithLoader(async () => { await applyTxAdjustment(id, "delete"); await syncAll(false); }, "Update Successful! এন্ট্রি ডিলিট ও স্টক রিভার্স হয়েছে।", "Deleting..."); };
 
     async function applyTxAdjustment(txId, mode, editData = {}) {
       const txRef = doc(db, "transactions", txId);
       await runTransaction(db, async (t) => {
         const txSnap = await t.get(txRef); if (!txSnap.exists()) throw new Error("Transaction পাওয়া যায়নি");
         const tx = txSnap.data(), delta = mode === "delete" ? -Number(tx.qty) : Number(editData.newQty) - Number(tx.qty);
-        const batchRef = tx.batchId ? doc(db, "batches", tx.batchId) : null;
-        const batchSnap = batchRef ? await t.get(batchRef) : null;
+        const batchRef = tx.batchId ? doc(db, "batches", tx.batchId) : null, batchSnap = batchRef ? await t.get(batchRef) : null;
         const bomIds = new Set(); if (tx.bomId) bomIds.add(tx.bomId);
         if (tx.type === "PROD_DISPATCH" && Array.isArray(tx.recipeItems)) tx.recipeItems.forEach(i => bomIds.add(i.bomId));
-        const bomMap = new Map();
-        for (const bid of bomIds) { const s = await t.get(doc(db, "bom_items", bid)); if (s.exists()) bomMap.set(bid, { ref: s.ref, data: s.data() }); }
+        const bomMap = new Map(); for (const bid of bomIds) { const s = await t.get(doc(db, "bom_items", bid)); if (s.exists()) bomMap.set(bid, { ref: s.ref, data: s.data() }); }
 
         if (tx.type === "BOM_RECEIVE") { const b = bomMap.get(tx.bomId); if (b) t.update(b.ref, { goodStock: (b.data.goodStock || 0) + delta }); }
         else if (tx.type === "STORE_FAULTY") { const b = bomMap.get(tx.bomId); if (b) t.update(b.ref, { goodStock: (b.data.goodStock || 0) - delta, faultyStock: (b.data.faultyStock || 0) + delta }); }
@@ -635,8 +729,7 @@
 
     // BOM CRUD
     document.getElementById("bom-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = document.getElementById("bom-id").value, code = document.getElementById("bom-code").value.trim(), name = document.getElementById("bom-name").value.trim(), modelName = document.getElementById("bom-model").value, unit = document.getElementById("bom-unit").value.trim(), minAlert = Number(document.getElementById("bom-min").value);
+      e.preventDefault(); const id = document.getElementById("bom-id").value, code = document.getElementById("bom-code").value.trim(), name = document.getElementById("bom-name").value.trim(), modelName = document.getElementById("bom-model").value, unit = document.getElementById("bom-unit").value.trim(), minAlert = Number(document.getElementById("bom-min").value);
       const goodStock = Number(document.getElementById("bom-good").value || 0), faultyStock = Number(document.getElementById("bom-faulty").value || 0), wastageQty = Number(document.getElementById("bom-wastage").value || 0);
       await runWithLoader(async () => {
         if (id) await updateDoc(doc(db, "bom_items", id), { code, name, modelName, unit, minAlert, goodStock, faultyStock, wastageQty });
@@ -644,59 +737,20 @@
         resetBomForm(); await syncAll(false);
       }, "Update Successful! BOM সেভ হয়েছে।");
     });
-    window.resetBomForm = () => {
-      document.getElementById("bom-form").reset(); document.getElementById("bom-id").value="";
-      document.getElementById("bom-unit").value="Pcs"; document.getElementById("bom-min").value=50;
-      document.getElementById("bom-good").value=0; document.getElementById("bom-faulty").value=0; document.getElementById("bom-wastage").value=0;
-      document.getElementById("bom-form-title").textContent = "Add / Create New BOM Item";
-      document.getElementById("bom-form-card").classList.remove("border-blue-500"); document.getElementById("bom-cancel-btn").classList.add("hidden");
-    };
-    window.editBom = (id) => {
-      const b = state.bomItems.find(x=>x.id===id); if(!b)return;
-      document.getElementById("bom-id").value=b.id; document.getElementById("bom-code").value=b.code; document.getElementById("bom-name").value=b.name;
-      document.getElementById("bom-model").value=b.modelName||""; document.getElementById("bom-unit").value=b.unit; document.getElementById("bom-min").value=b.minAlert||0;
-      document.getElementById("bom-good").value=b.goodStock||0; document.getElementById("bom-faulty").value=b.faultyStock||0; document.getElementById("bom-wastage").value=b.wastageQty||0;
-      document.getElementById("bom-form-title").textContent = `✏️ Editing BOM: ${b.code} - ${b.name}`;
-      document.getElementById("bom-form-card").classList.add("border-blue-500"); document.getElementById("bom-cancel-btn").classList.remove("hidden");
-      document.getElementById("bom-form-card").scrollIntoView({ behavior: "smooth", block: "center" });
-    };
+    window.resetBomForm = () => { document.getElementById("bom-form").reset(); document.getElementById("bom-id").value=""; document.getElementById("bom-unit").value="Pcs"; document.getElementById("bom-min").value=50; document.getElementById("bom-good").value=0; document.getElementById("bom-faulty").value=0; document.getElementById("bom-wastage").value=0; document.getElementById("bom-form-title").textContent = "Add / Create New BOM Item"; document.getElementById("bom-form-card").classList.remove("border-blue-500"); document.getElementById("bom-cancel-btn").classList.add("hidden"); };
+    window.editBom = (id) => { const b = state.bomItems.find(x=>x.id===id); if(!b)return; document.getElementById("bom-id").value=b.id; document.getElementById("bom-code").value=b.code; document.getElementById("bom-name").value=b.name; document.getElementById("bom-model").value=b.modelName||""; document.getElementById("bom-unit").value=b.unit; document.getElementById("bom-min").value=b.minAlert||0; document.getElementById("bom-good").value=b.goodStock||0; document.getElementById("bom-faulty").value=b.faultyStock||0; document.getElementById("bom-wastage").value=b.wastageQty||0; document.getElementById("bom-form-title").textContent = `✏️ Editing BOM: ${b.code} - ${b.name}`; document.getElementById("bom-form-card").classList.add("border-blue-500"); document.getElementById("bom-cancel-btn").classList.remove("hidden"); document.getElementById("bom-form-card").scrollIntoView({ behavior: "smooth", block: "center" }); };
     window.deleteBom = async (id) => { if (!confirm("BOM ডিলিট করবেন?")) return; await runWithLoader(async () => { await deleteDoc(doc(db,"bom_items",id)); await syncAll(false); }, "Update Successful! BOM ডিলিট হয়েছে।", "Deleting..."); };
     window.toggleAllBomCheckboxes = (c) => document.querySelectorAll(".bom-row-chk").forEach(cb => cb.checked = c);
-    window.toggleBomEditAll = () => {
-      bomEditAllMode = !bomEditAllMode;
-      document.getElementById("bom-save-all-btn").classList.toggle("hidden", !bomEditAllMode);
-      document.getElementById("bom-edit-all-btn").innerHTML = bomEditAllMode ? '<i class="fa-solid fa-xmark mr-1"></i>Cancel Edit All' : '<i class="fa-solid fa-pen-to-square mr-1"></i>Edit All Mode';
-      renderBomList();
-    };
+    window.toggleBomEditAll = () => { bomEditAllMode = !bomEditAllMode; document.getElementById("bom-save-all-btn").classList.toggle("hidden", !bomEditAllMode); document.getElementById("bom-edit-all-btn").innerHTML = bomEditAllMode ? '<i class="fa-solid fa-xmark mr-1"></i>Cancel Edit All' : '<i class="fa-solid fa-pen-to-square mr-1"></i>Edit All Mode'; renderBomList(); };
     window.saveAllEditedBoms = async () => {
       const rows = [...document.querySelectorAll("#bom-list-tbody tr[data-id]")]; if (!rows.length) return;
       await runWithLoader(async () => {
-        for (const tr of rows) {
-          await updateDoc(doc(db, "bom_items", tr.dataset.id), {
-            code: tr.querySelector(".be-code").value.trim(), name: tr.querySelector(".be-name").value.trim(),
-            modelName: tr.querySelector(".be-model").value, unit: tr.querySelector(".be-unit").value.trim(),
-            goodStock: Number(tr.querySelector(".be-good").value || 0), faultyStock: Number(tr.querySelector(".be-faulty").value || 0),
-            wastageQty: Number(tr.querySelector(".be-wastage").value || 0), minAlert: Number(tr.querySelector(".be-min").value || 0)
-          });
-        }
-        bomEditAllMode = false; document.getElementById("bom-save-all-btn").classList.add("hidden");
-        document.getElementById("bom-edit-all-btn").innerHTML = '<i class="fa-solid fa-pen-to-square mr-1"></i>Edit All Mode';
-        await syncAll(false);
+        for (const tr of rows) { await updateDoc(doc(db, "bom_items", tr.dataset.id), { code: tr.querySelector(".be-code").value.trim(), name: tr.querySelector(".be-name").value.trim(), modelName: tr.querySelector(".be-model").value, unit: tr.querySelector(".be-unit").value.trim(), goodStock: Number(tr.querySelector(".be-good").value || 0), faultyStock: Number(tr.querySelector(".be-faulty").value || 0), wastageQty: Number(tr.querySelector(".be-wastage").value || 0), minAlert: Number(tr.querySelector(".be-min").value || 0) }); }
+        bomEditAllMode = false; document.getElementById("bom-save-all-btn").classList.add("hidden"); document.getElementById("bom-edit-all-btn").innerHTML = '<i class="fa-solid fa-pen-to-square mr-1"></i>Edit All Mode'; await syncAll(false);
       }, `Update Successful! ${rows.length} টি BOM আপডেট হয়েছে।`, "Updating all BOMs...");
     };
-    window.deleteSelectedBoms = async () => {
-      const ids = [...document.querySelectorAll(".bom-row-chk:checked")].map(cb => cb.value);
-      if (!ids.length) return toast("আগে চেকবক্স দিয়ে BOM সিলেক্ট করুন!", false);
-      if (!confirm(`সিলেক্ট করা ${ids.length} টি BOM ডিলিট করবেন?`)) return;
-      await runWithLoader(async () => { await Promise.all(ids.map(id => deleteDoc(doc(db, "bom_items", id)))); await syncAll(false); }, `Update Successful! ${ids.length} টি BOM ডিলিট হয়েছে।`, "Deleting...");
-    };
-    window.deleteAllBomsByModel = async () => {
-      const mName = document.getElementById("bom-del-model").value; if (!mName) return toast("আগে একটি Model সিলেক্ট করুন!", false);
-      const targets = state.bomItems.filter(b => bomMatchesModel(b, mName));
-      if (!targets.length) return toast(`${mName} মডেলের কোনো BOM পাওয়া যায়নি!`, false);
-      if (!confirm(`${mName} মডেলের সবগুলো (${targets.length} টি) BOM ডিলিট করবেন?`)) return;
-      await runWithLoader(async () => { await Promise.all(targets.map(b => deleteDoc(doc(db, "bom_items", b.id)))); await syncAll(false); }, `Update Successful! ${mName}-এর ${targets.length} টি BOM ডিলিট হয়েছে।`, `Deleting ${targets.length} BOMs...`);
-    };
+    window.deleteSelectedBoms = async () => { const ids = [...document.querySelectorAll(".bom-row-chk:checked")].map(cb => cb.value); if (!ids.length) return toast("আগে চেকবক্স দিয়ে BOM সিলেক্ট করুন!", false); if (!confirm(`সিলেক্ট করা ${ids.length} টি BOM ডিলিট করবেন?`)) return; await runWithLoader(async () => { await Promise.all(ids.map(id => deleteDoc(doc(db, "bom_items", id)))); await syncAll(false); }, `Update Successful! ${ids.length} টি BOM ডিলিট হয়েছে।`, "Deleting..."); };
+    window.deleteAllBomsByModel = async () => { const mName = document.getElementById("bom-del-model").value; if (!mName) return toast("আগে একটি Model সিলেক্ট করুন!", false); const targets = state.bomItems.filter(b => bomMatchesModel(b, mName)); if (!targets.length) return toast(`${mName} মডেলের কোনো BOM পাওয়া যায়নি!`, false); if (!confirm(`${mName} মডেলের সবগুলো (${targets.length} টি) BOM ডিলিট করবেন?`)) return; await runWithLoader(async () => { await Promise.all(targets.map(b => deleteDoc(doc(db, "bom_items", b.id)))); await syncAll(false); }, `Update Successful! ${mName}-এর ${targets.length} টি BOM ডিলিট হয়েছে।`, `Deleting ${targets.length} BOMs...`); };
 
     function renderBomList() {
       const mF = document.getElementById("bom-filter-model")?.value || "", q = (document.getElementById("bom-filter-q")?.value || "").trim().toLowerCase();
@@ -734,7 +788,7 @@
       e.preventDefault(); const id = document.getElementById("mod-id").value, modelName = document.getElementById("mod-name").value.trim(), colors = document.getElementById("mod-colors").value.split(",").map(x => x.trim()).filter(Boolean);
       await runWithLoader(async () => {
         if (id) await updateDoc(doc(db, "models", id), { modelName, colors });
-        else { const existing = state.models.find(m => m.modelName.toLowerCase() === modelName.toLowerCase()); if (existing) await updateDoc(doc(db, "models", existing.id), { colors: [...new Set([...(existing.colors || []), ...colors])] }); else await addDoc(collection(db, "models"), { modelName, colors, createdAt: serverTimestamp() }); }
+        else { const existing = state.models.find(m => m.modelName.toLowerCase() === modelName.toLowerCase()); if (existing) await updateDoc(doc(db, "models", existing.id), { colors: [...new Set([...(existing.colors || []), ...colors])] }); else await addDoc(collection(db, "models"), { modelName, colors, colorTargets: {}, createdAt: serverTimestamp() }); }
         resetModelForm(); await syncAll(false);
       }, "Update Successful! মডেল ও কালার সেভ হয়েছে।");
     });
@@ -756,12 +810,7 @@
     window.updateRecipeQty = (idx, val) => { const q = Number(val); if (currentRecipe[idx]) currentRecipe[idx].usageQty = q > 0 ? q : 1; };
     window.removeRecipeItem = (i) => { currentRecipe.splice(i, 1); renderRecipeTable(); };
     window.clearRecipeItems = () => { if (confirm("তালিকার সব BOM মুছবেন?")) { currentRecipe = []; renderRecipeTable(); } };
-    window.deleteSavedRecipe = async () => {
-      const mId = document.getElementById("rcp-model").value, col = document.getElementById("rcp-color").value;
-      if (!mId || !col) return toast("Model ও Color সিলেক্ট করুন", false);
-      if (!confirm(`${col} কালারের সেভ করা রেসিপিটি ডাটাবেজ থেকে ডিলিট করবেন?`)) return;
-      await runWithLoader(async () => { await deleteDoc(doc(db, "bom_recipes", `${mId}_${col}`)); currentRecipe = []; renderRecipeTable(); await syncAll(false); }, "Update Successful! রেসিপি ডিলিট হয়েছে।", "Deleting...");
-    };
+    window.deleteSavedRecipe = async () => { const mId = document.getElementById("rcp-model").value, col = document.getElementById("rcp-color").value; if (!mId || !col) return toast("Model ও Color সিলেক্ট করুন", false); if (!confirm(`${col} কালারের সেভ করা রেসিপিটি ডাটাবেজ থেকে ডিলিট করবেন?`)) return; await runWithLoader(async () => { await deleteDoc(doc(db, "bom_recipes", `${mId}_${col}`)); currentRecipe = []; renderRecipeTable(); await syncAll(false); }, "Update Successful! রেসিপি ডিলিট হয়েছে।", "Deleting..."); };
     window.filterRecipeTable = (q) => { const s = q.trim().toLowerCase(); document.querySelectorAll("#rcp-tbody tr").forEach(tr => tr.classList.toggle("hidden", s && !(tr.dataset.text || "").toLowerCase().includes(s))); };
     function renderRecipeTable() {
       document.getElementById("rcp-count").textContent = currentRecipe.length;
